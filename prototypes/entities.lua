@@ -1,10 +1,10 @@
 -- Max_Speed = 216 * Max_speed_coefficient
 local Max_speed_coefficient = settings.startup["Snowpiercer-speed-coefficient"].value
 
-local function make_train_pictures(folder, prefix, back_equals_front)
+local function make_train_pictures(folder, prefix, direction_count, num_files, back_equals_front)
   local fg_files = {}
   local sh_files = {}
-  for i = 1, 4 do
+  for i = 1, num_files do
     fg_files[i] = "__Snowpiercer__/graphics/entity/" .. folder .. "/" .. prefix .. "-" .. i .. ".png"
     sh_files[i] = "__Snowpiercer__/graphics/entity/" .. folder .. "/" .. prefix .. "-shadow-" .. i .. ".png"
   end
@@ -16,11 +16,11 @@ local function make_train_pictures(folder, prefix, back_equals_front)
           priority = "very-low",
           allow_low_quality_rotation = true,
           back_equals_front = back_equals_front or false,
-          direction_count = 64,
-          width = 512,
-          height = 512,
+          direction_count = direction_count,
+          width = 480,
+          height = 480,
           line_length = 4,
-          lines_per_file = 4,
+          lines_per_file = 8,
           filenames = fg_files,
           shift = util.by_pixel(0, -16),
           scale = 0.5,
@@ -32,13 +32,13 @@ local function make_train_pictures(folder, prefix, back_equals_front)
           draw_as_shadow = true,
           allow_low_quality_rotation = true,
           back_equals_front = back_equals_front or false,
-          direction_count = 64,
-          width = 512,
-          height = 512,
+          direction_count = direction_count,
+          width = 480,
+          height = 480,
           line_length = 4,
-          lines_per_file = 4,
+          lines_per_file = 8,
           filenames = sh_files,
-          shift = util.by_pixel(24, -12),
+          shift = util.by_pixel(22, -10),
           scale = 0.5,
           usage = "train"
         }
@@ -111,7 +111,7 @@ local function make_bilateral_smoke(smoke_name, count, speed_x)
       speed = { -speed_x, 0 },
       speed_multiplier = 0.8,
       speed_multiplier_deviation = 1.15,
-      offset_deviation = { { -0.8, -2.7 }, { -0.3, 2.7 } }
+      offset_deviation = { { -0.75, -2.4 }, { -0.30, 2.4 } }
     },
     -- right side
     {
@@ -122,13 +122,40 @@ local function make_bilateral_smoke(smoke_name, count, speed_x)
       speed = { speed_x, 0 },
       speed_multiplier = 0.8,
       speed_multiplier_deviation = 1.15,
-      offset_deviation = { { 0.3, -2.7 }, { 0.8, 2.7 } }
+      offset_deviation = { { 0.30, -2.4 }, { 0.75, 2.4 } }
+    }
+  }
+end
+
+local function make_wheel_sparks(count)
+  return {
+    -- left bogie wheels
+    {
+      type = "create-trivial-smoke",
+      repeat_count = count,
+      smoke_name = "snowpiercer-brake-spark",
+      initial_height = 0,
+      speed = { -0.045, 0.02 },
+      speed_multiplier = 0.9,
+      speed_multiplier_deviation = 1.35,
+      offset_deviation = { { -0.68, -2.1 }, { -0.44, 2.1 } }
+    },
+    -- right bogie wheels
+    {
+      type = "create-trivial-smoke",
+      repeat_count = count,
+      smoke_name = "snowpiercer-brake-spark",
+      initial_height = 0,
+      speed = { 0.045, 0.02 },
+      speed_multiplier = 0.9,
+      speed_multiplier_deviation = 1.35,
+      offset_deviation = { { 0.44, -2.1 }, { 0.68, 2.1 } }
     }
   }
 end
 
 -- ============================================================
--- 1. Прототип Рассекающего (Snowpiercer)
+-- 1. Прототип Рассекающего (Snowpiercer — 256 directions)
 -- ============================================================
 local Snowpiercer = table.deepcopy(data.raw["locomotive"]["locomotive"])
 Snowpiercer.name = "Snowpierser"
@@ -147,9 +174,9 @@ Snowpiercer.max_speed = Max_speed_coefficient
 Snowpiercer.braking_force = 18
 Snowpiercer.reversing_power_modifier = 1
 Snowpiercer.weight = 3000
-Snowpiercer.color = { r = 0.55, g = 0.65, b = 0.78, a = 1 }
+Snowpiercer.color = { r = 0.65, g = 0.72, b = 0.80, a = 1 }
 Snowpiercer.alert_when_damaged = true
-Snowpiercer.pictures = make_train_pictures("snowpiercer", "snowpiercer", false)
+Snowpiercer.pictures = make_train_pictures("snowpiercer", "snowpiercer", 256, 8, false)
 Snowpiercer.front_light_pictures = nil
 Snowpiercer.front_light = {
   -- Central roof cyclops headlight beam
@@ -181,7 +208,7 @@ Snowpiercer.front_light = {
       width = 200,
       height = 200
     },
-    shift = { -0.75, -14 },
+    shift = { -0.65, -14 },
     size = 1.6,
     intensity = 0.55,
     color = { r = 0.90, g = 0.96, b = 1.0 }
@@ -198,7 +225,7 @@ Snowpiercer.front_light = {
       width = 200,
       height = 200
     },
-    shift = { 0.75, -14 },
+    shift = { 0.65, -14 },
     size = 1.6,
     intensity = 0.55,
     color = { r = 0.90, g = 0.96, b = 1.0 }
@@ -206,10 +233,13 @@ Snowpiercer.front_light = {
 }
 Snowpiercer.working_sound = make_locomotive_working_sound(1.0)
 Snowpiercer.stop_trigger = {}
-for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 90, 0.04)) do
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 85, 0.04)) do
   table.insert(Snowpiercer.stop_trigger, eff)
 end
-for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-steam", 55, 0.025)) do
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-steam", 50, 0.025)) do
+  table.insert(Snowpiercer.stop_trigger, eff)
+end
+for _, eff in ipairs(make_wheel_sparks(28)) do
   table.insert(Snowpiercer.stop_trigger, eff)
 end
 table.insert(Snowpiercer.stop_trigger, {
@@ -228,7 +258,7 @@ table.insert(Snowpiercer.stop_trigger, {
 })
 
 -- ============================================================
--- 2. Прототип Большой Элис (Big Alice)
+-- 2. Прототип Большой Элис (Big Alice — 256 directions)
 -- ============================================================
 local BigElice = table.deepcopy(data.raw["locomotive"]["locomotive"])
 BigElice.name = "BigElice"
@@ -249,7 +279,7 @@ BigElice.reversing_power_modifier = 5
 BigElice.weight = 5000
 BigElice.color = { r = 0.45, g = 0.45, b = 0.48, a = 1 }
 BigElice.alert_when_damaged = true
-BigElice.pictures = make_train_pictures("big-alice", "big-alice", false)
+BigElice.pictures = make_train_pictures("big-alice", "big-alice", 256, 8, false)
 BigElice.front_light_pictures = nil
 BigElice.front_light = {
   {
@@ -263,7 +293,7 @@ BigElice.front_light = {
       width = 200,
       height = 200
     },
-    shift = { -0.65, -16 },
+    shift = { -0.60, -16 },
     size = 2.2,
     intensity = 0.75,
     color = { r = 1.0, g = 0.86, b = 0.62 }
@@ -279,7 +309,7 @@ BigElice.front_light = {
       width = 200,
       height = 200
     },
-    shift = { 0.65, -16 },
+    shift = { 0.60, -16 },
     size = 2.2,
     intensity = 0.75,
     color = { r = 1.0, g = 0.86, b = 0.62 }
@@ -287,10 +317,13 @@ BigElice.front_light = {
 }
 BigElice.working_sound = make_locomotive_working_sound(0.95)
 BigElice.stop_trigger = {}
-for _, eff in ipairs(make_bilateral_smoke("big-alice-brake-exhaust", 95, 0.038)) do
+for _, eff in ipairs(make_bilateral_smoke("big-alice-brake-exhaust", 90, 0.038)) do
   table.insert(BigElice.stop_trigger, eff)
 end
-for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 55, 0.03)) do
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 50, 0.03)) do
+  table.insert(BigElice.stop_trigger, eff)
+end
+for _, eff in ipairs(make_wheel_sparks(32)) do
   table.insert(BigElice.stop_trigger, eff)
 end
 table.insert(BigElice.stop_trigger, {
@@ -309,7 +342,7 @@ table.insert(BigElice.stop_trigger, {
 })
 
 -- ============================================================
--- 3. Прототип грузовых вагонов (Snowcar)
+-- 3. Прототип грузовых вагонов (Snowcar — 128 symmetric = 256 effective)
 -- ============================================================
 local SCargowagon = table.deepcopy(data.raw["cargo-wagon"]["cargo-wagon"])
 SCargowagon.name = "Snowcar"
@@ -318,13 +351,13 @@ SCargowagon.icon_size = 64
 SCargowagon.minable.result = "Snowcar"
 SCargowagon.factoriopedia_simulation = nil
 SCargowagon.inventory_size = 100
-SCargowagon.color = { r = 0.5, g = 0.58, b = 0.68, a = 1 }
+SCargowagon.color = { r = 0.62, g = 0.68, b = 0.76, a = 1 }
 SCargowagon.weight = 2000
 SCargowagon.max_speed = Max_speed_coefficient
 SCargowagon.braking_force = 4
 SCargowagon.alert_when_damaged = true
 SCargowagon.max_health = 1000
-SCargowagon.pictures = make_train_pictures("snowcar", "snowcar", true)
+SCargowagon.pictures = make_train_pictures("snowcar", "snowcar", 128, 4, true)
 SCargowagon.horizontal_doors = nil
 SCargowagon.vertical_doors = nil
 SCargowagon.resistances = {
@@ -333,7 +366,10 @@ SCargowagon.resistances = {
   { type = "acid", decrease = 3, percent = 50 }
 }
 SCargowagon.stop_trigger = {}
-for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 65, 0.032)) do
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 60, 0.032)) do
+  table.insert(SCargowagon.stop_trigger, eff)
+end
+for _, eff in ipairs(make_wheel_sparks(20)) do
   table.insert(SCargowagon.stop_trigger, eff)
 end
 table.insert(SCargowagon.stop_trigger, {

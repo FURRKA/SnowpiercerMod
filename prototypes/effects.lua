@@ -1,4 +1,4 @@
--- Custom arctic braking smoke & frost mist prototypes for SnowpiercerMod
+-- Custom arctic braking smoke, frost mist & wheel brake-shoe spark prototypes for SnowpiercerMod
 local base_stop_smoke = data.raw["trivial-smoke"]["smoke-train-stop"]
 
 local function make_brake_smoke(name, opts)
@@ -40,5 +40,31 @@ data:extend({
     start_scale = 0.60,
     end_scale = 1.65,
     movement_slow_down_factor = 0.94
-  })
+  }),
+  -- Glowing hot metallic wheel brake-shoe sparks
+  {
+    type = "trivial-smoke",
+    name = "snowpiercer-brake-spark",
+    animation = {
+      filename = "__Snowpiercer__/graphics/effects/brake-sparks.png",
+      priority = "high",
+      width = 64,
+      height = 64,
+      frame_count = 16,
+      line_length = 8,
+      animation_speed = 0.85,
+      scale = 0.7,
+      blend_mode = "additive",
+      draw_as_glow = true
+    },
+    render_layer = "object",
+    affected_by_wind = false,
+    cyclic = false,
+    duration = 19,
+    fade_away_duration = 6,
+    start_scale = 0.85,
+    end_scale = 1.25,
+    movement_slow_down_factor = 0.92,
+    show_when_smoke_off = true
+  }
 })
