@@ -1,4 +1,7 @@
 ver. 2.0.0
+  Graphics - Enlarged v3 rolling-stock sprites (width x1.30, length x1.12) in 640x640 frames so hulls cover the vanilla bogies; 16/8 sheet files
+  Effects - Brighter high-contrast brake-shoe sparks (128x128 frames, normal blend + glow), denser spark bursts on stop and while decelerating
+
 Date: 23/12/26
  Update - Migrated mod to Factorio 2.0 / 2.1 API (base >= 2.1)
  Graphics - Added blueprint-accurate Art Deco 256-direction (Snowpiercer with F emblem, Big Alice) & 128-direction symmetric (Snowcar) 3D spritesheets, shadows, and 64x64 icons calibrated to non-colliding Factorio proportions

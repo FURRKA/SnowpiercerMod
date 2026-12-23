@@ -17,10 +17,10 @@ local function make_train_pictures(folder, prefix, direction_count, num_files, b
           allow_low_quality_rotation = true,
           back_equals_front = back_equals_front or false,
           direction_count = direction_count,
-          width = 480,
-          height = 480,
+          width = 640,
+          height = 640,
           line_length = 4,
-          lines_per_file = 8,
+          lines_per_file = 4,
           filenames = fg_files,
           shift = util.by_pixel(0, -16),
           scale = 0.5,
@@ -33,10 +33,10 @@ local function make_train_pictures(folder, prefix, direction_count, num_files, b
           allow_low_quality_rotation = true,
           back_equals_front = back_equals_front or false,
           direction_count = direction_count,
-          width = 480,
-          height = 480,
+          width = 640,
+          height = 640,
           line_length = 4,
-          lines_per_file = 8,
+          lines_per_file = 4,
           filenames = sh_files,
           shift = util.by_pixel(22, -10),
           scale = 0.5,
@@ -135,10 +135,10 @@ local function make_wheel_sparks(count)
       repeat_count = count,
       smoke_name = "snowpiercer-brake-spark",
       initial_height = 0,
-      speed = { -0.045, 0.02 },
+      speed = { -0.06, 0.025 },
       speed_multiplier = 0.9,
-      speed_multiplier_deviation = 1.35,
-      offset_deviation = { { -0.68, -2.1 }, { -0.44, 2.1 } }
+      speed_multiplier_deviation = 1.5,
+      offset_deviation = { { -0.86, -2.3 }, { -0.52, 2.3 } }
     },
     -- right bogie wheels
     {
@@ -146,10 +146,10 @@ local function make_wheel_sparks(count)
       repeat_count = count,
       smoke_name = "snowpiercer-brake-spark",
       initial_height = 0,
-      speed = { 0.045, 0.02 },
+      speed = { 0.06, 0.025 },
       speed_multiplier = 0.9,
-      speed_multiplier_deviation = 1.35,
-      offset_deviation = { { 0.44, -2.1 }, { 0.68, 2.1 } }
+      speed_multiplier_deviation = 1.5,
+      offset_deviation = { { 0.52, -2.3 }, { 0.86, 2.3 } }
     }
   }
 end
@@ -176,7 +176,7 @@ Snowpiercer.reversing_power_modifier = 1
 Snowpiercer.weight = 3000
 Snowpiercer.color = { r = 0.65, g = 0.72, b = 0.80, a = 1 }
 Snowpiercer.alert_when_damaged = true
-Snowpiercer.pictures = make_train_pictures("snowpiercer", "snowpiercer", 256, 8, false)
+Snowpiercer.pictures = make_train_pictures("snowpiercer", "snowpiercer", 256, 16, false)
 Snowpiercer.front_light_pictures = nil
 Snowpiercer.front_light = {
   -- Central roof cyclops headlight beam
@@ -239,7 +239,7 @@ end
 for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-steam", 50, 0.025)) do
   table.insert(Snowpiercer.stop_trigger, eff)
 end
-for _, eff in ipairs(make_wheel_sparks(28)) do
+for _, eff in ipairs(make_wheel_sparks(60)) do
   table.insert(Snowpiercer.stop_trigger, eff)
 end
 table.insert(Snowpiercer.stop_trigger, {
@@ -279,7 +279,7 @@ BigElice.reversing_power_modifier = 5
 BigElice.weight = 5000
 BigElice.color = { r = 0.45, g = 0.45, b = 0.48, a = 1 }
 BigElice.alert_when_damaged = true
-BigElice.pictures = make_train_pictures("big-alice", "big-alice", 256, 8, false)
+BigElice.pictures = make_train_pictures("big-alice", "big-alice", 256, 16, false)
 BigElice.front_light_pictures = nil
 BigElice.front_light = {
   {
@@ -323,7 +323,7 @@ end
 for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 50, 0.03)) do
   table.insert(BigElice.stop_trigger, eff)
 end
-for _, eff in ipairs(make_wheel_sparks(32)) do
+for _, eff in ipairs(make_wheel_sparks(68)) do
   table.insert(BigElice.stop_trigger, eff)
 end
 table.insert(BigElice.stop_trigger, {
@@ -357,7 +357,7 @@ SCargowagon.max_speed = Max_speed_coefficient
 SCargowagon.braking_force = 4
 SCargowagon.alert_when_damaged = true
 SCargowagon.max_health = 1000
-SCargowagon.pictures = make_train_pictures("snowcar", "snowcar", 128, 4, true)
+SCargowagon.pictures = make_train_pictures("snowcar", "snowcar", 128, 8, true)
 SCargowagon.horizontal_doors = nil
 SCargowagon.vertical_doors = nil
 SCargowagon.resistances = {
@@ -369,7 +369,7 @@ SCargowagon.stop_trigger = {}
 for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 60, 0.032)) do
   table.insert(SCargowagon.stop_trigger, eff)
 end
-for _, eff in ipairs(make_wheel_sparks(20)) do
+for _, eff in ipairs(make_wheel_sparks(44)) do
   table.insert(SCargowagon.stop_trigger, eff)
 end
 table.insert(SCargowagon.stop_trigger, {

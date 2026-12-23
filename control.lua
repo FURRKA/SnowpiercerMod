@@ -54,17 +54,21 @@ local function spawn_bogie_sparks(carriage)
   local rx = math.cos(theta)
   local ry = math.sin(theta)
 
-  -- Front & rear bogie wheelsets (v = ±1.65, u = ±0.58)
-  for _, bv in ipairs({ -1.65, 1.65 }) do
-    for _, bu in ipairs({ -0.58, 0.58 }) do
-      local jitter_v = (math.random() - 0.5) * 0.45
-      local jitter_u = (math.random() - 0.5) * 0.14
-      local wx = pos.x + fx * (bv + jitter_v) + rx * (bu + jitter_u)
-      local wy = pos.y + fy * (bv + jitter_v) + ry * (bu + jitter_u)
-      surface.create_trivial_smoke({
-        name = "snowpiercer-brake-spark",
-        position = { wx, wy }
-      })
+  -- Front & rear bogie wheelsets (v = ±1.75, u = ±0.72)
+  for _, bv in ipairs({ -1.75, 1.75 }) do
+    for _, bu in ipairs({ -0.72, 0.72 }) do
+      -- 2-3 bright spark bursts per bogie side
+      local puffs = 2 + (math.random() < 0.5 and 1 or 0)
+      for _ = 1, puffs do
+        local jitter_v = (math.random() - 0.5) * 0.6
+        local jitter_u = (math.random() - 0.5) * 0.2
+        local wx = pos.x + fx * (bv + jitter_v) + rx * (bu + jitter_u)
+        local wy = pos.y + fy * (bv + jitter_v) + ry * (bu + jitter_u)
+        surface.create_trivial_smoke({
+          name = "snowpiercer-brake-spark",
+          position = { wx, wy }
+        })
+      end
     end
   end
 end
@@ -90,8 +94,8 @@ script.on_event(defines.events.on_robot_built_entity, on_entity_built)
 script.on_event(defines.events.script_raised_built, on_entity_built)
 script.on_event(defines.events.script_raised_revive, on_entity_built)
 
--- Lightweight active deceleration wheel brake-shoe spark emitter (15 Hz, no-op if no Snowpiercer trains)
-script.on_nth_tick(4, function()
+-- Lightweight active deceleration wheel brake-shoe spark emitter (30 Hz, no-op if no Snowpiercer trains)
+script.on_nth_tick(2, function()
   local tracked = storage.snowpiercer_trains
   if not tracked then return end
 
@@ -103,7 +107,7 @@ script.on_nth_tick(4, function()
       local spd = math.abs(train.speed)
       local prev = entry.last_speed or spd
       -- Actively braking / decelerating while still moving
-      if spd > 0.08 and (prev - spd) > 0.004 then
+      if spd > 0.05 and (prev - spd) > 0.002 then
         for _, carriage in ipairs(train.carriages) do
           if carriage.valid and SNOW_ENTITIES[carriage.name] then
             spawn_bogie_sparks(carriage)
