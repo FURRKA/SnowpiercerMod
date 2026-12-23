@@ -1,3 +1,10 @@
+ver. 2.0.0
+Date: 23/12/26
+ Update - Migrated mod to Factorio 2.0 / 2.1 API (base >= 2.1)
+ Graphics - Added custom 64-direction isometric 3D spritesheets, shadows, and 64x64 icons for Snowpiercer (with F emblem), Big Alice, and Snowcar
+ Audio & Effects - Added custom arctic braking frost/steam smoke prototypes and custom pneumatic brake/screech sounds
+ Fixes - Fixed Cyrillic mod name typo in icon paths, updated fission-reactor-equipment recipe ingredient, energy_source, front_light, and fuel_categories
+
 ver. 1.1.1
 Date: 04/04/22
  Fix - Fixed loss of energy cell when mining locomotives
