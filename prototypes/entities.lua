@@ -95,7 +95,7 @@ local function make_locomotive_working_sound(volume_scale)
     },
     deactivate_sound = {
       filename = "__Snowpiercer__/sound/stop_engeen.ogg",
-      volume = 0.95
+      volume = 0.35
     }
   }
 end
@@ -216,14 +216,14 @@ table.insert(Snowpiercer.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/snowpiercer-brake-hiss.ogg",
-    volume = 0.75
+    volume = 0.32
   }
 })
 table.insert(Snowpiercer.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/snowpiercer-brake-screech.ogg",
-    volume = 0.45
+    volume = 0.22
   }
 })
 
@@ -316,14 +316,14 @@ table.insert(BigElice.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/big-alice-brake.ogg",
-    volume = 0.80
+    volume = 0.35
   }
 })
 table.insert(BigElice.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/snowpiercer-brake-screech.ogg",
-    volume = 0.45
+    volume = 0.22
   }
 })
 
@@ -359,7 +359,7 @@ table.insert(SCargowagon.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/snowcar-brake.ogg",
-    volume = 0.55
+    volume = 0.26
   }
 })
 
@@ -399,7 +399,7 @@ table.insert(Connector.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/snowcar-brake.ogg",
-    volume = 0.60
+    volume = 0.28
   }
 })
 
@@ -438,7 +438,7 @@ table.insert(BigAliceWagon.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/big-alice-brake.ogg",
-    volume = 0.60
+    volume = 0.28
   }
 })
 
@@ -477,7 +477,7 @@ table.insert(Tail.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/snowcar-brake.ogg",
-    volume = 0.55
+    volume = 0.26
   }
 })
 

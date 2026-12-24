@@ -78,7 +78,7 @@ data:extend({
     type = "sound",
     name = "snowpiercer-brake-decel-screech",
     filename = "__Snowpiercer__/sound/brake-decel-screech.ogg",
-    volume = 0.3,
+    volume = 0.2,
     aggregation = { max_count = 2, remove = true, count_already_playing = true }
   }
 })
