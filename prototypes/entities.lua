@@ -127,33 +127,6 @@ local function make_bilateral_smoke(smoke_name, count, speed_x)
   }
 end
 
-local function make_wheel_sparks(count)
-  return {
-    -- left bogie wheels
-    {
-      type = "create-trivial-smoke",
-      repeat_count = count,
-      smoke_name = "snowpiercer-brake-spark",
-      initial_height = 0,
-      speed = { -0.06, 0.025 },
-      speed_multiplier = 0.9,
-      speed_multiplier_deviation = 1.5,
-      offset_deviation = { { -0.86, -2.3 }, { -0.52, 2.3 } }
-    },
-    -- right bogie wheels
-    {
-      type = "create-trivial-smoke",
-      repeat_count = count,
-      smoke_name = "snowpiercer-brake-spark",
-      initial_height = 0,
-      speed = { 0.06, 0.025 },
-      speed_multiplier = 0.9,
-      speed_multiplier_deviation = 1.5,
-      offset_deviation = { { 0.52, -2.3 }, { 0.86, 2.3 } }
-    }
-  }
-end
-
 -- ============================================================
 -- 1. Прототип Рассекающего (Snowpiercer — 256 directions)
 -- ============================================================
@@ -239,9 +212,6 @@ end
 for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-steam", 50, 0.025)) do
   table.insert(Snowpiercer.stop_trigger, eff)
 end
-for _, eff in ipairs(make_wheel_sparks(60)) do
-  table.insert(Snowpiercer.stop_trigger, eff)
-end
 table.insert(Snowpiercer.stop_trigger, {
   type = "play-sound",
   sound = {
@@ -272,32 +242,34 @@ BigElice.energy_source = {
   effectivity = 1,
   fuel_inventory_size = 1
 }
-BigElice.max_power = "30MW"
+BigElice.max_power = "50MW"
 BigElice.max_speed = Max_speed_coefficient
-BigElice.braking_force = 20
-BigElice.reversing_power_modifier = 5
-BigElice.weight = 5000
+BigElice.braking_force = 18
+BigElice.reversing_power_modifier = 1
+BigElice.weight = 3000
 BigElice.color = { r = 0.45, g = 0.45, b = 0.48, a = 1 }
 BigElice.alert_when_damaged = true
 BigElice.pictures = make_train_pictures("big-alice", "big-alice", 256, 16, false)
 BigElice.front_light_pictures = nil
 BigElice.front_light = {
+  -- Central roof cyclops headlight beam
   {
     type = "oriented",
-    minimum_darkness = 0.3,
+    minimum_darkness = 0.25,
     picture = {
       filename = "__core__/graphics/light-cone.png",
       priority = "extra-high",
       flags = { "light" },
-      scale = 2.0,
+      scale = 2.4,
       width = 200,
       height = 200
     },
-    shift = { -0.60, -16 },
-    size = 2.2,
-    intensity = 0.75,
-    color = { r = 1.0, g = 0.86, b = 0.62 }
+    shift = { 0, -18 },
+    size = 2.6,
+    intensity = 0.85,
+    color = { r = 0.85, g = 0.94, b = 1.0 }
   },
+  -- Left lower headlight
   {
     type = "oriented",
     minimum_darkness = 0.3,
@@ -305,25 +277,39 @@ BigElice.front_light = {
       filename = "__core__/graphics/light-cone.png",
       priority = "extra-high",
       flags = { "light" },
-      scale = 2.0,
+      scale = 1.6,
       width = 200,
       height = 200
     },
-    shift = { 0.60, -16 },
-    size = 2.2,
-    intensity = 0.75,
-    color = { r = 1.0, g = 0.86, b = 0.62 }
+    shift = { -0.65, -14 },
+    size = 1.6,
+    intensity = 0.55,
+    color = { r = 0.90, g = 0.96, b = 1.0 }
+  },
+  -- Right lower headlight
+  {
+    type = "oriented",
+    minimum_darkness = 0.3,
+    picture = {
+      filename = "__core__/graphics/light-cone.png",
+      priority = "extra-high",
+      flags = { "light" },
+      scale = 1.6,
+      width = 200,
+      height = 200
+    },
+    shift = { 0.65, -14 },
+    size = 1.6,
+    intensity = 0.55,
+    color = { r = 0.90, g = 0.96, b = 1.0 }
   }
 }
-BigElice.working_sound = make_locomotive_working_sound(0.95)
+BigElice.working_sound = make_locomotive_working_sound(1.0)
 BigElice.stop_trigger = {}
-for _, eff in ipairs(make_bilateral_smoke("big-alice-brake-exhaust", 90, 0.038)) do
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 85, 0.04)) do
   table.insert(BigElice.stop_trigger, eff)
 end
-for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 50, 0.03)) do
-  table.insert(BigElice.stop_trigger, eff)
-end
-for _, eff in ipairs(make_wheel_sparks(68)) do
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-steam", 50, 0.025)) do
   table.insert(BigElice.stop_trigger, eff)
 end
 table.insert(BigElice.stop_trigger, {
@@ -337,7 +323,7 @@ table.insert(BigElice.stop_trigger, {
   type = "play-sound",
   sound = {
     filename = "__Snowpiercer__/sound/snowpiercer-brake-screech.ogg",
-    volume = 0.35
+    volume = 0.45
   }
 })
 
@@ -367,9 +353,6 @@ SCargowagon.resistances = {
 }
 SCargowagon.stop_trigger = {}
 for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 60, 0.032)) do
-  table.insert(SCargowagon.stop_trigger, eff)
-end
-for _, eff in ipairs(make_wheel_sparks(44)) do
   table.insert(SCargowagon.stop_trigger, eff)
 end
 table.insert(SCargowagon.stop_trigger, {

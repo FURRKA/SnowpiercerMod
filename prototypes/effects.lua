@@ -1,4 +1,4 @@
--- Custom arctic braking smoke, frost mist & wheel brake-shoe spark prototypes for SnowpiercerMod
+-- Custom arctic braking smoke, frost mist & wheel brake-shoe spark particle prototypes for SnowpiercerMod
 local base_stop_smoke = data.raw["trivial-smoke"]["smoke-train-stop"]
 
 local function make_brake_smoke(name, opts)
@@ -41,30 +41,31 @@ data:extend({
     end_scale = 1.65,
     movement_slow_down_factor = 0.94
   }),
-  -- Glowing hot metallic wheel brake-shoe sparks
+  -- Glowing wheel brake-shoe spark particles: spawned from control.lua via
+  -- surface.create_particle and shot backwards along the rails while braking.
   {
-    type = "trivial-smoke",
-    name = "snowpiercer-brake-spark",
-    animation = {
-      filename = "__Snowpiercer__/graphics/effects/brake-sparks.png",
-      priority = "high",
-      width = 128,
-      height = 128,
-      frame_count = 16,
-      line_length = 8,
-      animation_speed = 0.7,
-      scale = 0.75,
-      blend_mode = "normal",
-      draw_as_glow = true
-    },
-    render_layer = "object",
-    affected_by_wind = false,
-    cyclic = false,
-    duration = 23,
+    type = "optimized-particle",
+    name = "snowpiercer-brake-spark-particle",
+    life_time = 16,
     fade_away_duration = 6,
-    start_scale = 0.9,
-    end_scale = 1.3,
-    movement_slow_down_factor = 0.92,
-    show_when_smoke_off = true
+    pictures = {
+      sheet = {
+        filename = "__Snowpiercer__/graphics/effects/brake-spark-particle.png",
+        width = 32,
+        height = 32,
+        frame_count = 8,
+        variation_count = 8,
+        line_length = 8,
+        scale = 0.42,
+        blend_mode = "normal",
+        draw_as_glow = true
+      }
+    },
+    render_layer = "higher-object-under",
+    render_layer_when_on_ground = "higher-object-under",
+    movement_modifier = 0.93,
+    movement_modifier_when_on_ground = 0.8,
+    vertical_acceleration = -0.004,
+    ended_in_water_trigger_effect = nil
   }
 })
