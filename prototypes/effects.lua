@@ -71,16 +71,14 @@ data:extend({
   }
 })
 
--- Real train brake screech played from control.lua while a Snowpiercer train is
--- decelerating (aggregated so it never stacks loudly).
--- Source: "train_breaking_outside.WAV" by Anton, https://freesound.org/people/Anton/sounds/23641/
--- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), trimmed and mastered.
+-- Gentle metallic brake-pad screech played from control.lua while a Snowpiercer
+-- train is decelerating (quiet, aggregated so it never stacks loudly).
 data:extend({
   {
     type = "sound",
     name = "snowpiercer-brake-decel-screech",
     filename = "__Snowpiercer__/sound/brake-decel-screech.ogg",
-    volume = 0.85,
+    volume = 0.3,
     aggregation = { max_count = 2, remove = true, count_already_playing = true }
   }
 })

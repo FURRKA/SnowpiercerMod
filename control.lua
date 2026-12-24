@@ -10,7 +10,7 @@ local TWO_PI = math.pi * 2
 
 -- Braking spark tuning
 local STOP_SPEED = 0.08          -- never emit sparks at/under this speed (full stop)
-local MIN_DECEL = 0.0015          -- speed drop per 2 ticks that counts as braking
+local MIN_DECEL = 0.002          -- speed drop per 2 ticks that counts as braking
 local BOGIE_OFFSET = 1.75        -- bogie distance from carriage centre along the rail
 local RAIL_HALF_GAUGE = 0.60     -- lateral distance from track centre to wheel/rail contact
 local LATERAL_POS_SPREAD = 0.07   -- small sideways offset off the rail contact point (tiles)
@@ -18,8 +18,8 @@ local LATERAL_VEL_SPREAD = 0.018  -- small sideways velocity so the stream fans 
 
 -- Real recorded train brake screech while decelerating (once per train, not per carriage)
 local SCREECH_SOUND = "snowpiercer-brake-decel-screech"
-local SCREECH_COOLDOWN = 120     -- ticks (2.0 s; the real 2.4 s brake clip overlaps slightly so there are no gaps)
-local SCREECH_MIN_SPEED = 0.08
+local SCREECH_COOLDOWN = 80     -- ticks (2.0 s; the real 2.4 s brake clip overlaps slightly so there are no gaps)
+local SCREECH_MIN_SPEED = 0.12
 
 local function play_brake_screech(train, spd, decel, tick)
   local carriages = train.carriages
@@ -30,7 +30,7 @@ local function play_brake_screech(train, spd, decel, tick)
   if not anchor then return end
   local speed_factor = math.min(spd / 0.6, 1.0)
   local decel_factor = math.min(decel / 0.01, 1.0)
-  local vol = math.min(1.0, 0.75 + 0.15 * speed_factor + 0.10 * decel_factor)
+  local vol = math.min(0.85, 0.35 + 0.3 * speed_factor + 0.2 * decel_factor)
   anchor.surface.play_sound({
     path = SCREECH_SOUND,
     position = anchor.position,
