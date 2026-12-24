@@ -16,9 +16,9 @@ local RAIL_HALF_GAUGE = 0.60     -- lateral distance from track centre to wheel/
 local LATERAL_POS_SPREAD = 0.07   -- small sideways offset off the rail contact point (tiles)
 local LATERAL_VEL_SPREAD = 0.018  -- small sideways velocity so the stream fans out slightly
 
--- Gentle brake screech while decelerating (once per train, not per carriage)
+-- Real recorded train brake screech while decelerating (once per train, not per carriage)
 local SCREECH_SOUND = "snowpiercer-brake-decel-screech"
-local SCREECH_COOLDOWN = 70      -- ticks (~1.33 s, about the 1.4 s clip length)
+local SCREECH_COOLDOWN = 120     -- ticks (2.0 s; the real 2.4 s brake clip overlaps slightly so there are no gaps)
 local SCREECH_MIN_SPEED = 0.08
 
 local function play_brake_screech(train, spd, decel, tick)
