@@ -62,6 +62,46 @@ data:extend({
     icon_size = 64,
     order = "aac"
   },
+  -- Коннектор Рассекающего (Snowpiercer Connector)
+  {
+    type = "recipe",
+    name = "snowpiercer-connector",
+    energy_required = 0.5,
+    enabled = true,
+    ingredients = {
+      { type = "item", name = "iron-plate", amount = 120 },
+      { type = "item", name = "steel-plate", amount = 80 },
+      { type = "item", name = "iron-gear-wheel", amount = 140 },
+      { type = "item", name = "electronic-circuit", amount = 40 }
+    },
+    results = {
+      { type = "item", name = "snowpiercer-connector", amount = 1 }
+    },
+    subgroup = "train-transport",
+    icon = "__Snowpiercer__/graphics/SnowpiercerConnector.png",
+    icon_size = 64,
+    order = "aad"
+  },
+  -- Технический вагон Большой Элис (Big Alice Cargo Wagon)
+  {
+    type = "recipe",
+    name = "big-alice-wagon",
+    energy_required = 0.5,
+    enabled = true,
+    ingredients = {
+      { type = "item", name = "iron-plate", amount = 160 },
+      { type = "item", name = "steel-plate", amount = 100 },
+      { type = "item", name = "iron-gear-wheel", amount = 160 },
+      { type = "item", name = "advanced-circuit", amount = 20 }
+    },
+    results = {
+      { type = "item", name = "big-alice-wagon", amount = 1 }
+    },
+    subgroup = "train-transport",
+    icon = "__Snowpiercer__/graphics/BigAliceWagon.png",
+    icon_size = 64,
+    order = "aae"
+  },
   -- Энергоячейка (Perpetual Motion Cell)
   {
     type = "recipe",

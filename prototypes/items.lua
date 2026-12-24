@@ -30,6 +30,26 @@ data:extend({
     stack_size = 10
   },
   {
+    type = "item-with-entity-data",
+    name = "snowpiercer-connector",
+    subgroup = "train-transport",
+    icon = "__Snowpiercer__/graphics/SnowpiercerConnector.png",
+    icon_size = 64,
+    order = "h[train-system]-d[snowpiercer-connector]",
+    place_result = "snowpiercer-connector",
+    stack_size = 10
+  },
+  {
+    type = "item-with-entity-data",
+    name = "big-alice-wagon",
+    subgroup = "train-transport",
+    icon = "__Snowpiercer__/graphics/BigAliceWagon.png",
+    icon_size = 64,
+    order = "h[train-system]-e[big-alice-wagon]",
+    place_result = "big-alice-wagon",
+    stack_size = 10
+  },
+  {
     type = "item",
     name = "perpetual-motion-cell",
     icon = "__Snowpiercer__/graphics/Energy-cell.png",

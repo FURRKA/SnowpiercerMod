@@ -363,4 +363,83 @@ table.insert(SCargowagon.stop_trigger, {
   }
 })
 
-data:extend({ Snowpiercer, BigElice, SCargowagon })
+
+-- ============================================================
+-- 4. Коннектор Рассекающего (snowpiercer-connector — 256 directions)
+-- ============================================================
+local Connector = table.deepcopy(data.raw["cargo-wagon"]["cargo-wagon"])
+Connector.name = "snowpiercer-connector"
+Connector.icon = "__Snowpiercer__/graphics/SnowpiercerConnector.png"
+Connector.icon_size = 64
+Connector.minable.result = "snowpiercer-connector"
+Connector.factoriopedia_simulation = nil
+Connector.inventory_size = 120
+Connector.color = { r = 0.85, g = 0.42, b = 0.12, a = 1 }
+Connector.weight = 2600
+Connector.max_speed = Max_speed_coefficient
+Connector.braking_force = 6
+Connector.alert_when_damaged = true
+Connector.max_health = 2000
+Connector.pictures = make_train_pictures("connector", "connector", 256, 16, false)
+Connector.horizontal_doors = nil
+Connector.vertical_doors = nil
+Connector.resistances = {
+  { type = "physical", decrease = 10, percent = 60 },
+  { type = "explosion", decrease = 30, percent = 60 },
+  { type = "acid", decrease = 6, percent = 55 }
+}
+Connector.stop_trigger = {}
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 65, 0.034)) do
+  table.insert(Connector.stop_trigger, eff)
+end
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-steam", 35, 0.028)) do
+  table.insert(Connector.stop_trigger, eff)
+end
+table.insert(Connector.stop_trigger, {
+  type = "play-sound",
+  sound = {
+    filename = "__Snowpiercer__/sound/snowcar-brake.ogg",
+    volume = 0.60
+  }
+})
+
+-- ============================================================
+-- 5. Технический вагон Большой Элис (big-alice-wagon — 128 symmetric = 256 effective)
+-- ============================================================
+local BigAliceWagon = table.deepcopy(data.raw["cargo-wagon"]["cargo-wagon"])
+BigAliceWagon.name = "big-alice-wagon"
+BigAliceWagon.icon = "__Snowpiercer__/graphics/BigAliceWagon.png"
+BigAliceWagon.icon_size = 64
+BigAliceWagon.minable.result = "big-alice-wagon"
+BigAliceWagon.factoriopedia_simulation = nil
+BigAliceWagon.inventory_size = 180
+BigAliceWagon.color = { r = 0.90, g = 0.72, b = 0.14, a = 1 }
+BigAliceWagon.weight = 3000
+BigAliceWagon.max_speed = Max_speed_coefficient
+BigAliceWagon.braking_force = 6
+BigAliceWagon.alert_when_damaged = true
+BigAliceWagon.max_health = 1600
+BigAliceWagon.pictures = make_train_pictures("big-alice-wagon", "big-alice-wagon", 128, 8, true)
+BigAliceWagon.horizontal_doors = nil
+BigAliceWagon.vertical_doors = nil
+BigAliceWagon.resistances = {
+  { type = "physical", decrease = 8, percent = 55 },
+  { type = "explosion", decrease = 25, percent = 55 },
+  { type = "acid", decrease = 5, percent = 50 }
+}
+BigAliceWagon.stop_trigger = {}
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 65, 0.034)) do
+  table.insert(BigAliceWagon.stop_trigger, eff)
+end
+for _, eff in ipairs(make_bilateral_smoke("big-alice-brake-exhaust", 40, 0.030)) do
+  table.insert(BigAliceWagon.stop_trigger, eff)
+end
+table.insert(BigAliceWagon.stop_trigger, {
+  type = "play-sound",
+  sound = {
+    filename = "__Snowpiercer__/sound/big-alice-brake.ogg",
+    volume = 0.60
+  }
+})
+
+data:extend({ Snowpiercer, BigElice, SCargowagon, Connector, BigAliceWagon })
