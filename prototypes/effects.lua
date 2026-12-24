@@ -61,11 +61,24 @@ data:extend({
         draw_as_glow = true
       }
     },
-    render_layer = "higher-object-under",
-    render_layer_when_on_ground = "higher-object-under",
+    -- Under the rolling-stock sprites (wheels are under the body), above rails/ties and shadows.
+    render_layer = "lower-object-above-shadow",
+    render_layer_when_on_ground = "lower-object-above-shadow",
     movement_modifier = 0.93,
     movement_modifier_when_on_ground = 0.8,
     vertical_acceleration = -0.004,
     ended_in_water_trigger_effect = nil
+  }
+})
+
+-- Gentle metallic brake-pad screech played from control.lua while a Snowpiercer
+-- train is decelerating (quiet, aggregated so it never stacks loudly).
+data:extend({
+  {
+    type = "sound",
+    name = "snowpiercer-brake-decel-screech",
+    filename = "__Snowpiercer__/sound/brake-decel-screech.ogg",
+    volume = 0.3,
+    aggregation = { max_count = 2, remove = true, count_already_playing = true }
   }
 })

@@ -11,7 +11,30 @@ local STOP_SPEED = 0.08          -- never emit sparks at/under this speed (full 
 local MIN_DECEL = 0.002          -- speed drop per 2 ticks that counts as braking
 local BOGIE_OFFSET = 1.75        -- bogie distance from carriage centre along the rail
 local RAIL_HALF_GAUGE = 0.60     -- lateral distance from track centre to wheel/rail contact
-local LATERAL_JITTER = 0.015     -- tiny sideways spread so the stream stays tight
+local LATERAL_POS_SPREAD = 0.07   -- small sideways offset off the rail contact point (tiles)
+local LATERAL_VEL_SPREAD = 0.018  -- small sideways velocity so the stream fans out slightly
+
+-- Gentle brake screech while decelerating (once per train, not per carriage)
+local SCREECH_SOUND = "snowpiercer-brake-decel-screech"
+local SCREECH_COOLDOWN = 80      -- ticks (~1.33 s, about the 1.4 s clip length)
+local SCREECH_MIN_SPEED = 0.12
+
+local function play_brake_screech(train, spd, decel, tick)
+  local carriages = train.carriages
+  local anchor = nil
+  for _, c in ipairs(carriages) do
+    if c.valid then anchor = c; break end
+  end
+  if not anchor then return end
+  local speed_factor = math.min(spd / 0.6, 1.0)
+  local decel_factor = math.min(decel / 0.01, 1.0)
+  local vol = math.min(0.85, 0.35 + 0.3 * speed_factor + 0.2 * decel_factor)
+  anchor.surface.play_sound({
+    path = SCREECH_SOUND,
+    position = anchor.position,
+    volume_modifier = vol
+  })
+end
 
 local function ensure_storage()
   storage.snowpiercer_trains = storage.snowpiercer_trains or {}
@@ -77,11 +100,14 @@ local function spawn_bogie_sparks(carriage, tx, ty, abs_speed, decel)
     for _, bu in ipairs({ -RAIL_HALF_GAUGE, RAIL_HALF_GAUGE }) do
       for _ = 1, per_contact do
         local along = bv + (math.random() - 0.5) * 0.3
-        local lat = bu + (math.random() - 0.5) * 2 * LATERAL_JITTER
+        -- slight sideways offset, biased outward from the track centre
+        local outward = (bu >= 0) and 1 or -1
+        local lat = bu + outward * math.random() * LATERAL_POS_SPREAD + (math.random() - 0.5) * LATERAL_POS_SPREAD
         local wx = pos.x + fx * along + rx * lat
         local wy = pos.y + fy * along + ry * lat
         local sp = spark_speed * (0.85 + math.random() * 0.3)
-        local side = (math.random() - 0.5) * 2 * LATERAL_JITTER
+        -- main velocity stays backwards along the rails; small random sideways component
+        local side = (math.random() - 0.5) * 2 * LATERAL_VEL_SPREAD + outward * math.random() * LATERAL_VEL_SPREAD * 0.5
         surface.create_particle({
           name = "snowpiercer-brake-spark-particle",
           position = { wx, wy },
@@ -132,6 +158,14 @@ script.on_nth_tick(2, function()
       local prev = entry.last_speed or spd
       local decel = prev - spd
       local braking = (spd > STOP_SPEED and decel > MIN_DECEL)
+
+      if spd > SCREECH_MIN_SPEED and decel > MIN_DECEL then
+        local tick = game.tick
+        if not entry.last_screech or tick - entry.last_screech >= SCREECH_COOLDOWN then
+          entry.last_screech = tick
+          play_brake_screech(train, spd, decel, tick)
+        end
+      end
 
       for _, carriage in ipairs(train.carriages) do
         if carriage.valid and SNOW_ENTITIES[carriage.name] then
