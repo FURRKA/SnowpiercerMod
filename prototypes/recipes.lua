@@ -122,6 +122,28 @@ data:extend({
     icon_size = 64,
     order = "aaf"
   },
+  -- Аккумуляторный вагон (Snowpiercer Battery Wagon)
+  {
+    type = "recipe",
+    name = "snowpiercer-battery-wagon",
+    energy_required = 2.0,
+    enabled = true,
+    ingredients = {
+      { type = "item", name = "steel-plate", amount = 120 },
+      { type = "item", name = "iron-gear-wheel", amount = 80 },
+      { type = "item", name = "accumulator", amount = 50 },
+      { type = "item", name = "battery", amount = 100 },
+      { type = "item", name = "advanced-circuit", amount = 40 },
+      { type = "item", name = "processing-unit", amount = 10 }
+    },
+    results = {
+      { type = "item", name = "snowpiercer-battery-wagon", amount = 1 }
+    },
+    subgroup = "train-transport",
+    icon = "__Snowpiercer__/graphics/SnowpiercerBatteryWagon.png",
+    icon_size = 64,
+    order = "aag"
+  },
   -- Энергоячейка (Perpetual Motion Cell)
   {
     type = "recipe",

@@ -138,9 +138,10 @@ Snowpiercer.minable.result = "Snowpierser"
 Snowpiercer.factoriopedia_simulation = nil
 Snowpiercer.energy_source = {
   type = "burner",
-  fuel_categories = { "chemical" },
+  fuel_categories = { "snowpiercer-electric" },
   effectivity = 1,
-  fuel_inventory_size = 1
+  fuel_inventory_size = 0,
+  burnt_inventory_size = 0
 }
 Snowpiercer.max_power = "50MW"
 Snowpiercer.max_speed = Max_speed_coefficient
@@ -238,9 +239,10 @@ BigElice.minable.result = "BigElice"
 BigElice.factoriopedia_simulation = nil
 BigElice.energy_source = {
   type = "burner",
-  fuel_categories = { "chemical" },
+  fuel_categories = { "snowpiercer-electric" },
   effectivity = 1,
-  fuel_inventory_size = 1
+  fuel_inventory_size = 0,
+  burnt_inventory_size = 0
 }
 BigElice.max_power = "50MW"
 BigElice.max_speed = Max_speed_coefficient
@@ -481,4 +483,81 @@ table.insert(Tail.stop_trigger, {
   }
 })
 
-data:extend({ Snowpiercer, BigElice, SCargowagon, Connector, BigAliceWagon, Tail })
+
+-- ============================================================
+-- 7. Аккумуляторный вагон (snowpiercer-battery-wagon — 128 symmetric = 256 effective)
+--    Ёмкость: 1.5 GJ на вагон (30-40 вагонов = 45-60 GJ -> 15-20 мин при 50 МВт)
+--    Зарядка от сети подстанций/столбов: до 10 МВт на вагон (35 вагонов = 350 МВт)
+-- ============================================================
+local BatteryWagon = table.deepcopy(data.raw["cargo-wagon"]["cargo-wagon"])
+BatteryWagon.name = "snowpiercer-battery-wagon"
+BatteryWagon.icon = "__Snowpiercer__/graphics/SnowpiercerBatteryWagon.png"
+BatteryWagon.icon_size = 64
+BatteryWagon.minable.result = "snowpiercer-battery-wagon"
+BatteryWagon.factoriopedia_simulation = nil
+BatteryWagon.inventory_size = 0
+BatteryWagon.color = { r = 0.15, g = 0.78, b = 0.98, a = 1 }
+BatteryWagon.weight = 2600
+BatteryWagon.max_speed = Max_speed_coefficient
+BatteryWagon.braking_force = 5
+BatteryWagon.alert_when_damaged = true
+BatteryWagon.max_health = 1600
+BatteryWagon.pictures = make_train_pictures("snowpiercer-battery-wagon", "snowpiercer-battery-wagon", 128, 8, true)
+BatteryWagon.horizontal_doors = nil
+BatteryWagon.vertical_doors = nil
+BatteryWagon.resistances = {
+  { type = "physical", decrease = 8, percent = 55 },
+  { type = "explosion", decrease = 25, percent = 55 },
+  { type = "acid", decrease = 5, percent = 50 }
+}
+BatteryWagon.stop_trigger = {}
+for _, eff in ipairs(make_bilateral_smoke("snowpiercer-brake-frost", 60, 0.032)) do
+  table.insert(BatteryWagon.stop_trigger, eff)
+end
+table.insert(BatteryWagon.stop_trigger, {
+  type = "play-sound",
+  sound = {
+    filename = "__Snowpiercer__/sound/snowcar-brake.ogg",
+    volume = 0.26
+  }
+})
+
+-- Скрытый интерфейс зарядки от электросети (столбы/подстанции) для аккумуляторного вагона
+local BatteryCharger = {
+  type = "electric-energy-interface",
+  name = "snowpiercer-battery-charger",
+  icon = "__Snowpiercer__/graphics/SnowpiercerBatteryWagon.png",
+  icon_size = 64,
+  hidden = true,
+  selectable_in_game = false,
+  allow_copy_paste = false,
+  collision_box = { { -0.4, -0.4 }, { 0.4, 0.4 } },
+  selection_box = { { 0, 0 }, { 0, 0 } },
+  collision_mask = { layers = {} },
+  flags = {
+    "not-on-map",
+    "placeable-off-grid",
+    "not-blueprintable",
+    "not-deconstructable",
+    "not-flammable",
+    "no-automated-item-removal",
+    "no-automated-item-insertion",
+    "not-in-kill-statistics"
+  },
+  energy_source = {
+    type = "electric",
+    buffer_capacity = "20MJ",
+    usage_priority = "secondary-input",
+    input_flow_limit = "10MW",
+    output_flow_limit = "0W",
+    render_no_power_icon = false,
+    render_no_network_icon = false
+  },
+  energy_production = "0W",
+  energy_usage = "0W",
+  gui_mode = "none",
+  picture = util.empty_sprite()
+}
+
+data:extend({ Snowpiercer, BigElice, SCargowagon, Connector, BigAliceWagon, Tail, BatteryWagon, BatteryCharger })
+
