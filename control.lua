@@ -3,7 +3,8 @@ local SNOW_ENTITIES = {
   BigElice = true,
   Snowcar = true,
   ["snowpiercer-connector"] = true,
-  ["big-alice-wagon"] = true
+  ["big-alice-wagon"] = true,
+  ["snowpiercer-tail"] = true
 }
 
 local TWO_PI = math.pi * 2
@@ -68,7 +69,7 @@ end
 local function rescan_all_trains()
   storage.snowpiercer_trains = {}
   for _, surface in pairs(game.surfaces) do
-    local entities = surface.find_entities_filtered({ name = { "Snowpierser", "BigElice", "Snowcar", "snowpiercer-connector", "big-alice-wagon" } })
+    local entities = surface.find_entities_filtered({ name = { "Snowpierser", "BigElice", "Snowcar", "snowpiercer-connector", "big-alice-wagon", "snowpiercer-tail" } })
     for _, ent in ipairs(entities) do
       if ent.valid and ent.train then
         register_train(ent.train)

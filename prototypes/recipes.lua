@@ -102,6 +102,26 @@ data:extend({
     icon_size = 64,
     order = "aae"
   },
+  -- Хвостовой вагон Рассекающего (Snowpiercer Tail)
+  {
+    type = "recipe",
+    name = "snowpiercer-tail",
+    energy_required = 0.5,
+    enabled = true,
+    ingredients = {
+      { type = "item", name = "iron-plate", amount = 100 },
+      { type = "item", name = "steel-plate", amount = 60 },
+      { type = "item", name = "iron-gear-wheel", amount = 100 },
+      { type = "item", name = "electronic-circuit", amount = 20 }
+    },
+    results = {
+      { type = "item", name = "snowpiercer-tail", amount = 1 }
+    },
+    subgroup = "train-transport",
+    icon = "__Snowpiercer__/graphics/SnowpiercerTail.png",
+    icon_size = 64,
+    order = "aaf"
+  },
   -- Энергоячейка (Perpetual Motion Cell)
   {
     type = "recipe",
