@@ -54,7 +54,7 @@ data:extend({
         width = 32,
         height = 32,
         frame_count = 8,
-        variation_count = 8,
+        variation_count = 1,
         line_length = 8,
         scale = 0.42,
         blend_mode = "normal",
