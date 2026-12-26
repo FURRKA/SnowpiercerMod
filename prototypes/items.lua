@@ -1,5 +1,23 @@
 data:extend({
   {
+    type = "fuel-category",
+    name = "snowpiercer-electric"
+  },
+  {
+    type = "item",
+    name = "snowpiercer-battery-energy",
+    icon = "__Snowpiercer__/graphics/SnowpiercerBatteryWagon.png",
+    icon_size = 64,
+    fuel_categories = { "snowpiercer-electric" },
+    fuel_value = "5GJ",
+    fuel_acceleration_multiplier = 1.0,
+    fuel_top_speed_multiplier = 1.0,
+    hidden = true,
+    subgroup = "raw-material",
+    order = "z[snowpiercer-battery-energy]",
+    stack_size = 1
+  },
+  {
     type = "item-with-entity-data",
     name = "Snowpierser",
     subgroup = "train-transport",
@@ -60,10 +78,21 @@ data:extend({
     stack_size = 10
   },
   {
+    type = "item-with-entity-data",
+    name = "snowpiercer-battery-wagon",
+    subgroup = "train-transport",
+    icon = "__Snowpiercer__/graphics/SnowpiercerBatteryWagon.png",
+    icon_size = 64,
+    order = "h[train-system]-g[snowpiercer-battery-wagon]",
+    place_result = "snowpiercer-battery-wagon",
+    stack_size = 10
+  },
+  {
     type = "item",
     name = "perpetual-motion-cell",
     icon = "__Snowpiercer__/graphics/Energy-cell.png",
     icon_size = 32,
+    hidden = true,
     fuel_categories = { "chemical" },
     fuel_value = "9999999GJ",
     subgroup = "raw-material",
