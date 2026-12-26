@@ -309,6 +309,46 @@ local function rescan_all_trains()
   end
 end
 
+-- Braking spark viewport culling.
+-- Sparks are only spawned for carriages inside the view of a connected player who is
+-- actually looking at the world: render_mode "game" or "chart_zoomed_in" (zoomed-in
+-- map view still draws the world and particles); players in the "chart" map view are
+-- skipped. The camera zoom cannot be read from Lua, so each viewer gets a generous
+-- axis-aligned box of +/- SPARK_VIEW_RADIUS tiles around player.position (which
+-- follows the camera, including remote view).
+local SPARK_VIEW_RADIUS = 140
+
+-- Returns { [surface_index] = { {x=, y=}, ... } } of active viewers, or nil if none.
+local function collect_spark_viewers()
+  local viewers = nil
+  local chart_mode = defines.render_mode.chart
+  for _, player in pairs(game.connected_players) do
+    if player.render_mode ~= chart_mode then
+      local idx = player.surface_index
+      local pos = player.position
+      viewers = viewers or {}
+      local list = viewers[idx]
+      if not list then
+        list = {}
+        viewers[idx] = list
+      end
+      list[#list + 1] = { x = pos.x, y = pos.y }
+    end
+  end
+  return viewers
+end
+
+local function is_in_spark_view(viewers, pos)
+  local x, y = pos.x, pos.y
+  for i = 1, #viewers do
+    local v = viewers[i]
+    if math.abs(x - v.x) <= SPARK_VIEW_RADIUS and math.abs(y - v.y) <= SPARK_VIEW_RADIUS then
+      return true
+    end
+  end
+  return false
+end
+
 -- Emit bright spark streams from the bogie wheel/rail contact points,
 -- flying backwards strictly along the rails.
 local function spawn_bogie_sparks(carriage, tx, ty, abs_speed, decel)
@@ -430,6 +470,9 @@ script.on_nth_tick(2, function()
   local tracked = storage.snowpiercer_trains
   if not tracked then return end
 
+  -- Collected once per update and shared by all tracked trains
+  local spark_viewers = collect_spark_viewers()
+
   for id, entry in pairs(tracked) do
     local train = entry.train
     if not (train and train.valid) then
@@ -451,44 +494,57 @@ script.on_nth_tick(2, function()
       end
 
       if braking then
-        for _, carriage in ipairs(train.carriages) do
-          if carriage.valid and SNOW_ENTITIES[carriage.name] then
-            local un = carriage.unit_number
-            local pos = carriage.position
-            local lp = un and entry.last_pos[un]
-            local tx, ty
-            if lp then
-              local dx = pos.x - lp.x
-              local dy = pos.y - lp.y
-              local dist = math.sqrt(dx * dx + dy * dy)
-              if dist > 0.005 then
-                tx = dx / dist
-                ty = dy / dist
+        -- Only carriages near an active viewer get sparks. entry.last_pos is rebuilt
+        -- from the carriages sparked on this update, so a carriage that enters the
+        -- view mid-braking has no stale position and falls back to its orientation.
+        local viewers = nil
+        if spark_viewers then
+          local stock = train.front_stock
+          if stock and stock.valid then
+            viewers = spark_viewers[stock.surface_index]
+          end
+        end
+        if viewers then
+          local last_pos = entry.last_pos
+          local new_last_pos = {}
+          for _, carriage in ipairs(train.carriages) do
+            if carriage.valid and SNOW_ENTITIES[carriage.name] then
+              local pos = carriage.position
+              if is_in_spark_view(viewers, pos) then
+                local un = carriage.unit_number
+                local lp = un and last_pos[un]
+                local tx, ty
+                if lp then
+                  local dx = pos.x - lp.x
+                  local dy = pos.y - lp.y
+                  local dist = math.sqrt(dx * dx + dy * dy)
+                  if dist > 0.005 then
+                    tx = dx / dist
+                    ty = dy / dist
+                  end
+                end
+                if not tx then
+                  local theta = carriage.orientation * TWO_PI
+                  local dir = (signed >= 0) and 1 or -1
+                  tx = math.sin(theta) * dir
+                  ty = -math.cos(theta) * dir
+                end
+                spawn_bogie_sparks(carriage, tx, ty, spd, decel)
+                if un then
+                  new_last_pos[un] = { x = pos.x, y = pos.y }
+                end
               end
             end
-            if not tx then
-              local theta = carriage.orientation * TWO_PI
-              local dir = (signed >= 0) and 1 or -1
-              tx = math.sin(theta) * dir
-              ty = -math.cos(theta) * dir
-            end
-            spawn_bogie_sparks(carriage, tx, ty, spd, decel)
-            if un then
-              entry.last_pos[un] = { x = pos.x, y = pos.y }
-            end
           end
+          entry.last_pos = new_last_pos
+        elseif next(entry.last_pos) ~= nil then
+          -- No viewer on this surface: skip the carriage loop entirely
+          entry.last_pos = {}
         end
-      elseif spd > STOP_SPEED then
-        -- Keep last_pos fresh only when moving so braking tangent is accurate
-        for _, carriage in ipairs(train.carriages) do
-          if carriage.valid and SNOW_ENTITIES[carriage.name] then
-            local un = carriage.unit_number
-            if un then
-              local pos = carriage.position
-              entry.last_pos[un] = { x = pos.x, y = pos.y }
-            end
-          end
-        end
+      elseif next(entry.last_pos) ~= nil then
+        -- Not braking: last_pos is only tracked while braking, so cruising never
+        -- iterates the carriages just to keep positions fresh
+        entry.last_pos = {}
       end
       entry.last_speed = spd
     end
