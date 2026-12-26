@@ -9,7 +9,7 @@ data:extend({
     icon = "__Snowpiercer__/graphics/SnowpiercerBatteryWagon.png",
     icon_size = 64,
     fuel_categories = { "snowpiercer-electric" },
-    fuel_value = "100MJ",
+    fuel_value = "5GJ",
     fuel_acceleration_multiplier = 1.0,
     fuel_top_speed_multiplier = 1.0,
     hidden = true,

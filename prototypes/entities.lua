@@ -546,9 +546,9 @@ local BatteryCharger = {
   },
   energy_source = {
     type = "electric",
-    buffer_capacity = "20MJ",
+    buffer_capacity = "50GJ",
     usage_priority = "secondary-input",
-    input_flow_limit = "10MW",
+    input_flow_limit = "50GW",
     output_flow_limit = "0W",
     render_no_power_icon = false,
     render_no_network_icon = false

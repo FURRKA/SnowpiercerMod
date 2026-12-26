@@ -29,13 +29,16 @@ local BATTERY_FUEL_NAME = "snowpiercer-battery-energy"
 -- Grid charge rate (via hidden EEI under poles/substations):
 --   10 MW per wagon -> 35 wagons charge at up to 350 MW (0->100% in 2.5 min)
 local WAGON_CAPACITY = 1.5e9         -- 1.5 GJ per battery wagon (Joules)
-local CHARGER_BUFFER = 20e6          -- 20 MJ per hidden EEI charger buffer
-local LOCO_FUEL_BUFFER = 50e6        -- 50 MJ internal burner buffer per locomotive
+local GRID_CHARGE_W_PER_WAGON = 10e6 -- 10 MW grid charge rate per battery wagon in the train (scaled by total N)
+local LOCO_FUEL_VALUE = 5e9          -- fuel_value of snowpiercer-battery-energy (5 GJ); loco fuel bar = charge %
+local LOCO_FUEL_FLOOR = 25e6         -- 25 MJ safety floor while the train still has energy (> max draw per 15-tick update)
+local HUD_NAME = "snowpiercer_battery_hud"
 local BATTERY_UPDATE_TICKS = 15      -- 0.25 s update period (fast UPS for 1,000-car trains)
 local BATTERY_DT = BATTERY_UPDATE_TICKS / 60.0
 local CHARGER_MOVE_DIST_SQ = 2.25    -- re-sync hidden EEI when wagon moves > 1.5 tiles
 
 local TWO_PI = math.pi * 2
+local refresh_all_huds  -- forward declaration (side-panel HUD refresh, defined below)
 
 -- Braking spark tuning
 local STOP_SPEED = 0.08          -- never emit sparks at/under this speed (full stop)
@@ -80,7 +83,7 @@ local function spawn_charger(wagon)
   if charger and charger.valid then
     charger.destructible = false
     charger.minable_flag = false
-    charger.electric_buffer_size = CHARGER_BUFFER
+    charger.electric_buffer_size = 0  -- configured per update: (N x 10 MW / K) scaled intake
     charger.energy = 0
   end
   return charger
@@ -531,7 +534,12 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
         end
 
         -- 3) Grid charging from electric poles / substations via hidden EEI chargers
+        -- The train's total grid intake scales with ALL N battery wagons in the train
+        -- (N x 10 MW), no matter how many of them (K >= 1) are inside a supply area.
+        -- Each of the K connected chargers is therefore allowed to draw (N x 10 MW) / K.
         local grid_charged = 0
+        local num_connected = 0
+        local connected = {}
         local need_grid = (total_energy < total_capacity)
         for i = 1, #bat_records do
           local rec = bat_records[i]
@@ -564,23 +572,55 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
           end
 
           if ch and ch.valid then
-            if need_grid then
-              if ch.electric_buffer_size ~= CHARGER_BUFFER then
-                ch.electric_buffer_size = CHARGER_BUFFER
-              end
-              local buffered = ch.energy
-              if buffered > 0 then
+            -- Collect energy drawn from the grid during the previous interval
+            local buffered = ch.energy
+            if buffered > 0 then
+              if need_grid then
                 local room = total_capacity - total_energy
                 local take = math.min(buffered, room)
-                ch.energy = buffered - take
                 total_energy = total_energy + take
                 grid_charged = grid_charged + take
                 need_grid = (total_energy < total_capacity)
               end
+              ch.energy = 0
+            end
+            local is_conn = ch.is_connected_to_electric_network()
+            connected[i] = is_conn
+            if is_conn then
+              num_connected = num_connected + 1
+            end
+          else
+            connected[i] = false
+          end
+        end
+
+        -- Configure intake for the next interval
+        local missing_energy = total_capacity - total_energy
+        local per_charger_power = 0
+        if num_connected > 0 and missing_energy > 0 and num_bat > 0 then
+          per_charger_power = (num_bat * GRID_CHARGE_W_PER_WAGON) / num_connected
+        end
+        for i = 1, #bat_records do
+          local ch = bat_records[i].charger
+          if ch and ch.valid then
+            if per_charger_power > 0 and connected[i] then
+              local flow = per_charger_power / 60.0
+              if ch.input_flow_limit ~= flow then
+                ch.input_flow_limit = flow
+              end
+              -- The EEI fills its whole buffer well within one 15-tick interval (runtime
+              -- input_flow_limit is not enforced for EEI charging), so the buffer size
+              -- itself caps the intake per interval: power x dt.
+              local buf = math.min(missing_energy / num_connected, per_charger_power * BATTERY_DT)
+              if ch.electric_buffer_size ~= buf then
+                ch.electric_buffer_size = buf
+              end
             else
-              -- Train battery pool is full: draw 0 W from the electric network
+              -- Disconnected charger, or train battery pool is full: draw 0 W
               if ch.electric_buffer_size ~= 0 then
                 ch.electric_buffer_size = 0
+              end
+              if ch.energy ~= 0 then
                 ch.energy = 0
               end
             end
@@ -589,18 +629,23 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
 
         -- 4) Speed-based charge / discharge mechanic (configurable in mod settings)
         local is_overspeed = false
+        local speed_mode = "disabled"
+        local max_speed_hud = math.max(train.max_forward_speed, 0.001)
+        local speed_pct_hud = (math.abs(train.speed) / max_speed_hud) * 100.0
         if speed_mode_enabled and num_bat > 0 then
           local max_speed = math.max(train.max_forward_speed, 0.001)
           local speed_pct = (math.abs(train.speed) / max_speed) * 100.0
 
           if speed_pct >= min_pct and speed_pct <= max_pct then
             -- Cruise charging band (default 40% - 80%): batteries charge
+            speed_mode = "cruise"
             if cruise_charge_mw > 0 and total_energy < total_capacity then
               local gain = num_bat * cruise_charge_mw * 1e6 * BATTERY_DT
               total_energy = math.min(total_capacity, total_energy + gain)
             end
           elseif speed_pct < min_pct then
             -- Stopped or below min band (< 40%): batteries discharge
+            speed_mode = (math.abs(train.speed) <= STOP_SPEED) and "standstill" or "low-speed"
             if standstill_drain_mw > 0 and total_energy > 0 then
               local loss = num_bat * standstill_drain_mw * 1e6 * BATTERY_DT
               total_energy = math.max(0, total_energy - loss)
@@ -608,6 +653,7 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
           else
             -- Above max band (> 80%): discharge scales proportionally with overspeed
             is_overspeed = true
+            speed_mode = "overspeed"
             if overspeed_drain_mw > 0 and total_energy > 0 then
               local overspeed_ratio = (speed_pct - max_pct) / math.max(1.0, 100.0 - max_pct)
               local loss = num_bat * overspeed_drain_mw * overspeed_ratio * 1e6 * BATTERY_DT
@@ -639,10 +685,17 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
           end
         end
 
-        -- 6) Power both Snowpierser and BigElice locomotives from the train's pooled battery
+        -- 6) Power both Snowpierser and BigElice locomotives from the train's pooled battery.
+        -- remaining_burning_fuel is synced to the train's charge ratio x fuel value so the
+        -- native locomotive fuel bar shows the real battery charge %. Consumption between
+        -- updates was already measured in step 2 (before this re-sync).
+        local charge_ratio = (total_capacity > 0) and (total_energy / total_capacity) or 0
         if num_locos > 0 then
           if num_bat > 0 and total_energy > 0 then
-            local share = math.min(LOCO_FUEL_BUFFER, total_energy / num_locos)
+            local fuel_level = charge_ratio * LOCO_FUEL_VALUE
+            if fuel_level < LOCO_FUEL_FLOOR then
+              fuel_level = LOCO_FUEL_FLOOR
+            end
             for i = 1, num_locos do
               local loco = locos[i]
               local burner = loco.burner
@@ -650,8 +703,8 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
                 if not burner.currently_burning or burner.currently_burning.name ~= BATTERY_FUEL_NAME then
                   burner.currently_burning = BATTERY_FUEL_NAME
                 end
-                burner.remaining_burning_fuel = share
-                loco_fuel_map[loco.unit_number] = share
+                burner.remaining_burning_fuel = fuel_level
+                loco_fuel_map[loco.unit_number] = fuel_level
               end
             end
           else
@@ -666,7 +719,216 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
             end
           end
         end
+
+        -- 7) Store live stats for the side-panel battery indicator
+        entry.stats = {
+          energy = total_energy,
+          capacity = total_capacity,
+          ratio = charge_ratio,
+          num_bat = num_bat,
+          num_connected = num_connected,
+          grid_power = grid_charged / BATTERY_DT,
+          net_power = (total_energy - energy_before) / BATTERY_DT,
+          speed_pct = speed_pct_hud,
+          speed_mode = speed_mode
+        }
       end
     end
   end
+  refresh_all_huds()
+end)
+
+-- ============================================================
+-- 3. Side-panel battery indicator when hovering over a train
+-- ============================================================
+local function format_energy(joules)
+  if joules < 1e9 then
+    return string.format("%.1f", joules / 1e6), { "snowpiercer-hud.unit-mj" }
+  end
+  return string.format("%.1f", joules / 1e9), { "snowpiercer-hud.unit-gj" }
+end
+
+local function format_signed_mw(watts)
+  local mw = watts / 1e6
+  if math.abs(mw) < 0.05 then
+    return "0.0"
+  end
+  return string.format("%+.1f", mw)
+end
+
+-- Returns the train if the entity is a carriage of a train that has a
+-- Snowpiercer / Big Alice locomotive or a battery wagon.
+local function get_relevant_train(entity)
+  if not (entity and entity.valid) then return nil end
+  local ok, train = pcall(function() return entity.train end)
+  if not ok or not (train and train.valid) then return nil end
+  for _, c in ipairs(train.carriages) do
+    if c.valid and (ELECTRIC_LOCOS[c.name] or c.name == BATTERY_WAGON_NAME) then
+      return train
+    end
+  end
+  return nil
+end
+
+local function find_train_entry(train)
+  local tracked = storage.snowpiercer_trains
+  if not tracked then return nil end
+  local entry = tracked[train.id]
+  if entry and entry.train == train then return entry end
+  -- Train ids can change after coupling; fall back to matching the LuaTrain object
+  for _, e in pairs(tracked) do
+    if e.train == train then return e end
+  end
+  return nil
+end
+
+local function destroy_hud(player)
+  local frame = player.gui.left[HUD_NAME]
+  if frame and frame.valid then
+    frame.destroy()
+  end
+end
+
+local function build_hud(player)
+  local left = player.gui.left
+  local frame = left[HUD_NAME]
+  if frame and frame.valid then
+    return frame
+  end
+  frame = left.add({ type = "frame", name = HUD_NAME, direction = "vertical", caption = { "snowpiercer-hud.title" } })
+  frame.style.minimal_width = 280
+
+  local inner = frame.add({ type = "frame", name = "inner", direction = "vertical", style = "inside_shallow_frame_with_padding" })
+  inner.style.horizontally_stretchable = true
+
+  local header = inner.add({ type = "flow", name = "energy_header", direction = "horizontal" })
+  header.style.horizontally_stretchable = true
+  local title = header.add({ type = "label", name = "energy_title", caption = { "snowpiercer-hud.total-energy" }, style = "caption_label" })
+  local spacer = header.add({ type = "empty-widget", name = "spacer" })
+  spacer.style.horizontally_stretchable = true
+  local value = header.add({ type = "label", name = "energy_value", caption = "" })
+  value.style.font = "default-bold"
+
+  local bar = inner.add({ type = "progressbar", name = "charge_bar", value = 0 })
+  bar.style.horizontally_stretchable = true
+  bar.style.top_margin = 4
+  bar.style.bottom_margin = 6
+
+  local tbl = inner.add({ type = "table", name = "stats", column_count = 2 })
+  tbl.style.horizontal_spacing = 12
+  tbl.style.vertical_spacing = 2
+  local rows = {
+    { "wagons", "snowpiercer-hud.battery-wagons" },
+    { "grid_rate", "snowpiercer-hud.max-grid-rate" },
+    { "balance", "snowpiercer-hud.power-balance" },
+    { "grid_input", "snowpiercer-hud.grid-input" },
+    { "mode", "snowpiercer-hud.speed-mode" },
+    { "speed", "snowpiercer-hud.speed" }
+  }
+  for _, row in ipairs(rows) do
+    local l = tbl.add({ type = "label", name = row[1] .. "_label", caption = { row[2] } })
+    l.style.font_color = { r = 0.8, g = 0.8, b = 0.8 }
+    tbl.add({ type = "label", name = row[1] .. "_value", caption = "" })
+  end
+  return frame
+end
+
+local MODE_KEYS = {
+  ["standstill"] = "snowpiercer-hud.mode-standstill",
+  ["low-speed"] = "snowpiercer-hud.mode-low-speed",
+  ["cruise"] = "snowpiercer-hud.mode-cruise",
+  ["overspeed"] = "snowpiercer-hud.mode-overspeed",
+  ["disabled"] = "snowpiercer-hud.mode-disabled"
+}
+
+local function compute_stats_fallback(train)
+  -- Used before the first battery update of a newly created train
+  local n, energy = 0, 0
+  ensure_storage()
+  for _, c in ipairs(train.carriages) do
+    if c.valid and c.name == BATTERY_WAGON_NAME then
+      n = n + 1
+      local rec = c.unit_number and storage.battery_wagons[c.unit_number]
+      if rec then energy = energy + (rec.energy or 0) end
+    end
+  end
+  local cap = n * WAGON_CAPACITY
+  local max_speed = math.max(train.max_forward_speed, 0.001)
+  return {
+    energy = energy,
+    capacity = cap,
+    ratio = (cap > 0) and (energy / cap) or 0,
+    num_bat = n,
+    num_connected = 0,
+    grid_power = 0,
+    net_power = 0,
+    speed_pct = (math.abs(train.speed) / max_speed) * 100.0,
+    speed_mode = "disabled"
+  }
+end
+
+local function update_player_hud(player)
+  if not (player and player.valid) then return end
+  local selected = player.selected
+  local train = get_relevant_train(selected)
+  if not train then
+    destroy_hud(player)
+    return
+  end
+
+  local entry = find_train_entry(train)
+  local st = (entry and entry.stats) or compute_stats_fallback(train)
+
+  local frame = build_hud(player)
+  local inner = frame.inner
+  local ratio = math.max(0, math.min(1, st.ratio or 0))
+
+  local e_val, e_unit = format_energy(st.energy or 0)
+  local c_val, c_unit = format_energy(st.capacity or 0)
+  inner.energy_header.energy_value.caption = {
+    "snowpiercer-hud.energy-value",
+    e_val, e_unit, c_val, c_unit, string.format("%d", math.floor(ratio * 100 + 0.5))
+  }
+  inner.charge_bar.value = ratio
+
+  local tbl = inner.stats
+  local n = st.num_bat or 0
+  tbl.wagons_value.caption = { "snowpiercer-hud.wagons-value", tostring(n), tostring(st.num_connected or 0) }
+  tbl.grid_rate_value.caption = { "snowpiercer-hud.mw-value", string.format("%.1f", n * GRID_CHARGE_W_PER_WAGON / 1e6) }
+
+  local net = st.net_power or 0
+  tbl.balance_value.caption = { "snowpiercer-hud.mw-value", format_signed_mw(net) }
+  if net > 1e3 then
+    tbl.balance_value.style.font_color = { r = 0.3, g = 0.95, b = 0.55 }
+  elseif net < -1e3 then
+    tbl.balance_value.style.font_color = { r = 0.98, g = 0.6, b = 0.25 }
+  else
+    tbl.balance_value.style.font_color = { r = 1, g = 1, b = 1 }
+  end
+
+  tbl.grid_input_value.caption = { "snowpiercer-hud.mw-value", string.format("%.1f", (st.grid_power or 0) / 1e6) }
+  tbl.mode_value.caption = { MODE_KEYS[st.speed_mode or "disabled"] or MODE_KEYS["disabled"] }
+  tbl.speed_value.caption = { "snowpiercer-hud.percent-value", string.format("%.0f", st.speed_pct or 0) }
+end
+
+refresh_all_huds = function()
+  for _, player in pairs(game.players) do
+    if player.connected and player.selected then
+      update_player_hud(player)
+    elseif player.gui.left[HUD_NAME] then
+      destroy_hud(player)
+    end
+  end
+end
+
+script.on_event(defines.events.on_selected_entity_changed, function(event)
+  local player = game.get_player(event.player_index)
+  if player then
+    update_player_hud(player)
+  end
+end)
+
+script.on_event(defines.events.on_player_left_game, function(event)
+  local player = game.get_player(event.player_index)
+  if player then destroy_hud(player) end
 end)
