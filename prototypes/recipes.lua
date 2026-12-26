@@ -149,7 +149,8 @@ data:extend({
     type = "recipe",
     name = "perpetual-motion-cell",
     energy_required = 0.5,
-    enabled = true,
+    enabled = false,
+    hidden = true,
     ingredients = {
       { type = "item", name = "uranium-fuel-cell", amount = 10 },
       { type = "item", name = "nuclear-reactor", amount = 1 }

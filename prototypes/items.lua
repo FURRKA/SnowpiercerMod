@@ -92,6 +92,7 @@ data:extend({
     name = "perpetual-motion-cell",
     icon = "__Snowpiercer__/graphics/Energy-cell.png",
     icon_size = 32,
+    hidden = true,
     fuel_categories = { "chemical" },
     fuel_value = "9999999GJ",
     subgroup = "raw-material",

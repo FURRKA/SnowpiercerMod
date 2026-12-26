@@ -350,8 +350,32 @@ end
 -- ============================================================
 -- Lifecycle Events
 -- ============================================================
-script.on_init(rescan_all_trains)
-script.on_configuration_changed(rescan_all_trains)
+-- The energy cell (perpetual-motion-cell) is no longer craftable: trains run on
+-- battery wagons. The recipe stays in the prototypes (disabled + hidden) and the
+-- item stays (hidden) so existing saves keep any cells they already have.
+local function disable_energy_cell_recipe()
+  for _, force in pairs(game.forces) do
+    local recipe = force.recipes["perpetual-motion-cell"]
+    if recipe and recipe.enabled then
+      recipe.enabled = false
+    end
+  end
+end
+
+script.on_init(function()
+  rescan_all_trains()
+  disable_energy_cell_recipe()
+end)
+script.on_configuration_changed(function()
+  rescan_all_trains()
+  disable_energy_cell_recipe()
+end)
+script.on_event(defines.events.on_force_created, function(event)
+  local recipe = event.force and event.force.recipes["perpetual-motion-cell"]
+  if recipe and recipe.enabled then
+    recipe.enabled = false
+  end
+end)
 
 script.on_event(defines.events.on_train_created, function(event)
   ensure_storage()
@@ -471,6 +495,90 @@ script.on_nth_tick(2, function()
   end
 end)
 
+-- Grid intake is linear per tick: every connected charger buffer holds at most ONE
+-- tick of energy, (N x 10 MW / K) / 60 J, so the electric network sees a steady
+-- N x 10 MW draw on every tick instead of a 15-tick lump drawn in a single tick.
+-- Each tick the energy the grid actually delivered into the buffer is moved into the
+-- wagon record (so brownouts only credit what was really supplied) and the buffer is
+-- cleared, ready to be refilled by at most one tick's worth on the next tick.
+local function set_charger_intake(ch, buf)
+  if ch.power_usage ~= 0 then
+    ch.power_usage = 0
+  end
+  if ch.electric_buffer_size ~= buf then
+    ch.electric_buffer_size = buf
+  end
+end
+
+script.on_event(defines.events.on_tick, function()
+  local tracked = storage.snowpiercer_trains
+  local wagons_store = storage.battery_wagons
+  if not (tracked and wagons_store) then return end
+
+  for _, entry in pairs(tracked) do
+    local bat_wagons = entry.bat_wagons
+    local n = bat_wagons and #bat_wagons or 0
+    if n > 0 then
+      local total = 0
+      local chargers = {}
+      local is_conn = {}
+      local k = 0
+      for i = 1, n do
+        local w = bat_wagons[i]
+        local rec = w.valid and wagons_store[w.unit_number] or nil
+        local ch = rec and rec.charger
+        if ch and ch.valid then
+          chargers[i] = ch
+          total = total + (rec.energy or 0)
+          if ch.is_connected_to_electric_network() then
+            is_conn[i] = true
+            k = k + 1
+          end
+        elseif rec then
+          total = total + (rec.energy or 0)
+        end
+      end
+
+      local room = n * WAGON_CAPACITY - total
+
+      -- Move energy actually delivered by the grid since the previous tick
+      for i = 1, n do
+        local ch = chargers[i]
+        if ch then
+          local got = ch.energy
+          if got > 0 then
+            ch.energy = 0
+            if room > 0 then
+              local take = math.min(got, room)
+              local rec = wagons_store[bat_wagons[i].unit_number]
+              rec.energy = (rec.energy or 0) + take
+              room = room - take
+              entry.grid_charged_acc = (entry.grid_charged_acc or 0) + take
+            end
+          end
+        end
+      end
+
+      local per_tick = 0
+      if k > 0 and room > 0 then
+        per_tick = (n * GRID_CHARGE_W_PER_WAGON) / k / 60.0
+      end
+      for i = 1, n do
+        local ch = chargers[i]
+        if ch then
+          if is_conn[i] and per_tick > 0 then
+            -- Never request more than the remaining free capacity (split over K chargers)
+            set_charger_intake(ch, math.min(per_tick, room / k))
+          else
+            -- Disconnected charger, or train battery pool is full: draw 0 W
+            set_charger_intake(ch, 0)
+          end
+        end
+      end
+    end
+  end
+end)
+
 -- ============================================================
 -- 2. Pooled Battery Wagon & Electric Locomotive System (every 15 ticks = 0.25 s)
 -- ============================================================
@@ -563,7 +671,8 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
         -- The train's total grid intake scales with ALL N battery wagons in the train
         -- (N x 10 MW), no matter how many of them (K >= 1) are inside a supply area.
         -- Each of the K connected chargers is therefore allowed to draw (N x 10 MW) / K.
-        local grid_charged = 0
+        local grid_charged = entry.grid_charged_acc or 0
+        entry.grid_charged_acc = 0
         local num_connected = 0
         local connected = {}
         local need_grid = (total_energy < total_capacity)
@@ -598,18 +707,8 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
           end
 
           if ch and ch.valid then
-            -- Collect energy drawn from the grid during the previous interval
-            local buffered = ch.energy
-            if buffered > 0 then
-              if need_grid then
-                local room = total_capacity - total_energy
-                local take = math.min(buffered, room)
-                total_energy = total_energy + take
-                grid_charged = grid_charged + take
-                need_grid = (total_energy < total_capacity)
-              end
-              ch.energy = 0
-            end
+            -- Energy drawn from the grid is moved into the wagon records every tick
+            -- (see the per-tick linear grid intake handler above).
             local is_conn = ch.is_connected_to_electric_network()
             connected[i] = is_conn
             if is_conn then
@@ -630,25 +729,13 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
           local ch = bat_records[i].charger
           if ch and ch.valid then
             if per_charger_power > 0 and connected[i] then
-              local flow = per_charger_power / 60.0
-              if ch.input_flow_limit ~= flow then
-                ch.input_flow_limit = flow
-              end
-              -- The EEI fills its whole buffer well within one 15-tick interval (runtime
-              -- input_flow_limit is not enforced for EEI charging), so the buffer size
-              -- itself caps the intake per interval: power x dt.
-              local buf = math.min(missing_energy / num_connected, per_charger_power * BATTERY_DT)
-              if ch.electric_buffer_size ~= buf then
-                ch.electric_buffer_size = buf
-              end
+              -- One tick of intake per charger: (N x 10 MW / K) / 60 J, limited by the
+              -- free capacity. The per-tick handler refills/collects this every tick.
+              local buf = math.min(missing_energy / num_connected, per_charger_power / 60.0)
+              set_charger_intake(ch, buf)
             else
               -- Disconnected charger, or train battery pool is full: draw 0 W
-              if ch.electric_buffer_size ~= 0 then
-                ch.electric_buffer_size = 0
-              end
-              if ch.energy ~= 0 then
-                ch.energy = 0
-              end
+              set_charger_intake(ch, 0)
             end
           end
         end
