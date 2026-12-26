@@ -47,6 +47,31 @@ local function make_train_pictures(folder, prefix, direction_count, num_files, b
   }
 end
 
+-- Warm lit windows: same sheet layout/shift/scale as the main layer, drawn as a glow
+-- so the windows stay lit at night.
+local function add_window_glow(pictures, folder, prefix, direction_count, num_files, back_equals_front)
+  local glow_files = {}
+  for i = 1, num_files do
+    glow_files[i] = "__Snowpiercer__/graphics/entity/" .. folder .. "/" .. prefix .. "-glow-" .. i .. ".png"
+  end
+  table.insert(pictures.rotated.layers, {
+    priority = "very-low",
+    draw_as_glow = true,
+    allow_low_quality_rotation = true,
+    back_equals_front = back_equals_front or false,
+    direction_count = direction_count,
+    width = 640,
+    height = 640,
+    line_length = 4,
+    lines_per_file = 4,
+    filenames = glow_files,
+    shift = util.by_pixel(0, -16),
+    scale = 0.5,
+    usage = "train"
+  })
+  return pictures
+end
+
 local function make_locomotive_working_sound(volume_scale)
   return {
     main_sounds = {
@@ -345,7 +370,7 @@ SCargowagon.max_speed = Max_speed_coefficient
 SCargowagon.braking_force = 4
 SCargowagon.alert_when_damaged = true
 SCargowagon.max_health = 1000
-SCargowagon.pictures = make_train_pictures("snowcar", "snowcar", 128, 8, true)
+SCargowagon.pictures = add_window_glow(make_train_pictures("snowcar", "snowcar", 128, 8, true), "snowcar", "snowcar", 128, 8, true)
 SCargowagon.horizontal_doors = nil
 SCargowagon.vertical_doors = nil
 SCargowagon.resistances = {
@@ -382,7 +407,7 @@ Connector.max_speed = Max_speed_coefficient
 Connector.braking_force = 6
 Connector.alert_when_damaged = true
 Connector.max_health = 2000
-Connector.pictures = make_train_pictures("connector", "connector", 256, 16, false)
+Connector.pictures = add_window_glow(make_train_pictures("connector", "connector", 256, 16, false), "connector", "connector", 256, 16, false)
 Connector.horizontal_doors = nil
 Connector.vertical_doors = nil
 Connector.resistances = {
@@ -421,7 +446,7 @@ BigAliceWagon.max_speed = Max_speed_coefficient
 BigAliceWagon.braking_force = 6
 BigAliceWagon.alert_when_damaged = true
 BigAliceWagon.max_health = 1600
-BigAliceWagon.pictures = make_train_pictures("big-alice-wagon", "big-alice-wagon", 128, 8, true)
+BigAliceWagon.pictures = add_window_glow(make_train_pictures("big-alice-wagon", "big-alice-wagon", 128, 8, true), "big-alice-wagon", "big-alice-wagon", 128, 8, true)
 BigAliceWagon.horizontal_doors = nil
 BigAliceWagon.vertical_doors = nil
 BigAliceWagon.resistances = {
@@ -460,7 +485,7 @@ Tail.max_speed = Max_speed_coefficient
 Tail.braking_force = 5
 Tail.alert_when_damaged = true
 Tail.max_health = 1500
-Tail.pictures = make_train_pictures("snowpiercer-tail", "snowpiercer-tail", 256, 16, false)
+Tail.pictures = add_window_glow(make_train_pictures("snowpiercer-tail", "snowpiercer-tail", 256, 16, false), "snowpiercer-tail", "snowpiercer-tail", 256, 16, false)
 Tail.horizontal_doors = nil
 Tail.vertical_doors = nil
 Tail.resistances = {

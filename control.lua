@@ -388,6 +388,83 @@ local function spawn_bogie_sparks(carriage, tx, ty, abs_speed, decel)
 end
 
 -- ============================================================
+-- Connector constant headlight (same oriented light-cone style as the Snowpiercer locomotive)
+-- ============================================================
+-- "utility/light_cone" is the utility sprite backed by __core__/graphics/light-cone.png,
+-- the same picture the locomotive front_light uses.
+local CONNECTOR_NAME = "snowpiercer-connector"
+-- Script lights cannot use the locomotive's forward/lateral picture shifts (a target
+-- offset does not rotate with the entity), so the connector gets the central beam only.
+local CONNECTOR_LIGHTS = {
+  -- Central roof cyclops headlight beam
+  { sprite = "utility/light_cone", scale = 2.4, intensity = 0.85, minimum_darkness = 0.25, color = { r = 0.85, g = 0.94, b = 1.0 } }
+}
+
+local function attach_connector_lights(ent)
+  if not (ent and ent.valid and ent.name == CONNECTOR_NAME and ent.unit_number) then return end
+  ensure_storage()
+  storage.connector_lights = storage.connector_lights or {}
+  local un = ent.unit_number
+  local existing = storage.connector_lights[un]
+  if existing then
+    local all_valid = #existing == #CONNECTOR_LIGHTS
+    for _, obj in pairs(existing) do
+      if not (obj and obj.valid) then all_valid = false end
+    end
+    if all_valid then return end
+    for _, obj in pairs(existing) do
+      destroy_render(obj)
+    end
+  end
+  local objs = {}
+  for i, def in ipairs(CONNECTOR_LIGHTS) do
+    objs[i] = rendering.draw_light({
+      sprite = def.sprite,
+      target = ent,
+      surface = ent.surface,
+      oriented = true,
+      scale = def.scale,
+      intensity = def.intensity,
+      minimum_darkness = def.minimum_darkness,
+      color = def.color
+    })
+  end
+  storage.connector_lights[un] = objs
+end
+
+local function detach_connector_lights(un)
+  local lights = storage.connector_lights
+  if not (lights and un and lights[un]) then return end
+  for _, obj in pairs(lights[un]) do
+    destroy_render(obj)
+  end
+  lights[un] = nil
+end
+
+-- Attach lights to every existing connector; drop records of connectors that are gone.
+local function refresh_connector_lights()
+  ensure_storage()
+  storage.connector_lights = storage.connector_lights or {}
+  local seen = {}
+  for _, surface in pairs(game.surfaces) do
+    for _, ent in pairs(surface.find_entities_filtered({ name = CONNECTOR_NAME })) do
+      if ent.valid and ent.unit_number then
+        seen[ent.unit_number] = true
+        attach_connector_lights(ent)
+      end
+    end
+  end
+  for un, objs in pairs(storage.connector_lights) do
+    if not seen[un] then
+      for _, obj in pairs(objs) do
+        destroy_render(obj)
+      end
+      storage.connector_lights[un] = nil
+    end
+  end
+end
+
+-- ============================================================
 -- Lifecycle Events
 -- ============================================================
 -- The energy cell (perpetual-motion-cell) is no longer craftable: trains run on
@@ -405,10 +482,12 @@ end
 script.on_init(function()
   rescan_all_trains()
   disable_energy_cell_recipe()
+  refresh_connector_lights()
 end)
 script.on_configuration_changed(function()
   rescan_all_trains()
   disable_energy_cell_recipe()
+  refresh_connector_lights()
 end)
 script.on_event(defines.events.on_force_created, function(event)
   local recipe = event.force and event.force.recipes["perpetual-motion-cell"]
@@ -436,6 +515,9 @@ local function on_entity_built(event)
   if ent.name == BATTERY_WAGON_NAME then
     register_battery_wagon(ent)
   end
+  if ent.name == CONNECTOR_NAME then
+    attach_connector_lights(ent)
+  end
   if ent.train then
     register_train(ent.train)
   end
@@ -447,6 +529,8 @@ local function on_entity_removed(event)
   local un = ent.unit_number
   if ent.name == BATTERY_WAGON_NAME and un then
     unregister_battery_wagon(un)
+  elseif ent.name == CONNECTOR_NAME and un then
+    detach_connector_lights(un)
   elseif ELECTRIC_LOCOS[ent.name] and un then
     ensure_storage()
     storage.loco_fuel[un] = nil
