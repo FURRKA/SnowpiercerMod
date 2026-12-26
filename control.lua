@@ -37,6 +37,32 @@ local BATTERY_UPDATE_TICKS = 15      -- 0.25 s update period (fast UPS for 1,000
 local BATTERY_DT = BATTERY_UPDATE_TICKS / 60.0
 local CHARGER_MOVE_DIST_SQ = 2.25    -- re-sync hidden EEI when wagon moves > 1.5 tiles
 
+-- Reference top speed for the battery speed logic and the hover HUD.
+-- prototypes/entities.lua sets max_speed = Snowpiercer-speed-coefficient (tiles/tick,
+-- i.e. 216 * k km/h) on every Snowpiercer rolling stock, so 100% speed is exactly
+-- that coefficient. train.max_forward_speed is NOT used: it is the average of all
+-- rolling stock max speeds in the train and drops when slower (e.g. vanilla) stock
+-- is coupled. The setting is startup-only, so it is read once and cached.
+local mod_reference_max_speed = nil
+local function get_mod_reference_max_speed()
+  if not mod_reference_max_speed then
+    local st = settings.startup and settings.startup["Snowpiercer-speed-coefficient"]
+    local k = st and tonumber(st.value) or nil
+    if not k or k ~= k or k <= 0 or k == math.huge then
+      k = 1.0
+    end
+    mod_reference_max_speed = k
+  end
+  return mod_reference_max_speed
+end
+
+local function train_speed_percent(train)
+  local ref = get_mod_reference_max_speed()
+  if not (ref and ref > 0) then ref = 1.0 end
+  local spd = math.abs((train and train.speed) or 0)
+  return (spd / ref) * 100.0
+end
+
 local TWO_PI = math.pi * 2
 local refresh_all_huds  -- forward declaration (side-panel HUD refresh, defined below)
 
@@ -630,11 +656,9 @@ script.on_nth_tick(BATTERY_UPDATE_TICKS, function()
         -- 4) Speed-based charge / discharge mechanic (configurable in mod settings)
         local is_overspeed = false
         local speed_mode = "disabled"
-        local max_speed_hud = math.max(train.max_forward_speed, 0.001)
-        local speed_pct_hud = (math.abs(train.speed) / max_speed_hud) * 100.0
+        local speed_pct_hud = train_speed_percent(train)
         if speed_mode_enabled and num_bat > 0 then
-          local max_speed = math.max(train.max_forward_speed, 0.001)
-          local speed_pct = (math.abs(train.speed) / max_speed) * 100.0
+          local speed_pct = speed_pct_hud
 
           if speed_pct >= min_pct and speed_pct <= max_pct then
             -- Cruise charging band (default 40% - 80%): batteries charge
@@ -853,7 +877,6 @@ local function compute_stats_fallback(train)
     end
   end
   local cap = n * WAGON_CAPACITY
-  local max_speed = math.max(train.max_forward_speed, 0.001)
   return {
     energy = energy,
     capacity = cap,
@@ -862,7 +885,7 @@ local function compute_stats_fallback(train)
     num_connected = 0,
     grid_power = 0,
     net_power = 0,
-    speed_pct = (math.abs(train.speed) / max_speed) * 100.0,
+    speed_pct = train_speed_percent(train),
     speed_mode = "disabled"
   }
 end
