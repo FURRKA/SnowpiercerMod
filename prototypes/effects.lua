@@ -82,3 +82,17 @@ data:extend({
     aggregation = { max_count = 2, remove = true, count_already_playing = true }
   }
 })
+
+-- Light cone shifted 120 px forward so the beam starts at the Connector's nose.
+-- no-crop keeps the offset rotating together with the oriented light.
+data:extend({
+  {
+    type = "sprite",
+    name = "snowpiercer-connector-light-cone",
+    filename = "__Snowpiercer__/graphics/effects/connector-light-cone.png",
+    priority = "extra-high",
+    flags = { "light", "no-crop" },
+    width = 440,
+    height = 440
+  }
+})
