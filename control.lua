@@ -390,14 +390,12 @@ end
 -- ============================================================
 -- Connector constant headlight (same oriented light-cone style as the Snowpiercer locomotive)
 -- ============================================================
--- "utility/light_cone" is the utility sprite backed by __core__/graphics/light-cone.png,
--- the same picture the locomotive front_light uses.
+-- "snowpiercer-connector-light-cone" is the locomotive's light-cone picture shifted
+-- forward inside its canvas, so the beam starts at the Connector's nose headlight.
 local CONNECTOR_NAME = "snowpiercer-connector"
--- Script lights cannot use the locomotive's forward/lateral picture shifts (a target
--- offset does not rotate with the entity), so the connector gets the central beam only.
 local CONNECTOR_LIGHTS = {
   -- Central roof cyclops headlight beam
-  { sprite = "utility/light_cone", scale = 2.4, intensity = 0.85, minimum_darkness = 0.25, color = { r = 0.85, g = 0.94, b = 1.0 } }
+  { sprite = "snowpiercer-connector-light-cone", scale = 2.4, intensity = 0.85, minimum_darkness = 0.25, color = { r = 0.85, g = 0.94, b = 1.0 } }
 }
 
 local function attach_connector_lights(ent)
@@ -445,6 +443,10 @@ end
 local function refresh_connector_lights()
   ensure_storage()
   storage.connector_lights = storage.connector_lights or {}
+  -- Recreate every light so existing saves pick up changes to the light definition.
+  for un in pairs(storage.connector_lights) do
+    detach_connector_lights(un)
+  end
   local seen = {}
   for _, surface in pairs(game.surfaces) do
     for _, ent in pairs(surface.find_entities_filtered({ name = CONNECTOR_NAME })) do

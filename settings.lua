@@ -18,7 +18,7 @@ data:extend({
     type = "int-setting",
     name = "snowpiercer-charge-speed-min-percent",
     setting_type = "runtime-global",
-    default_value = 40,
+    default_value = 30,
     minimum_value = 1,
     maximum_value = 95,
     order = "b-b"
@@ -45,7 +45,7 @@ data:extend({
     type = "double-setting",
     name = "snowpiercer-standstill-drain-mw",
     setting_type = "runtime-global",
-    default_value = 0.5,
+    default_value = 2.5,
     minimum_value = 0.0,
     maximum_value = 50.0,
     order = "b-e"
