@@ -1,6 +1,6 @@
 ---------------------------------------------------------------------------------------------------
 Version: 2.0.0
-Date: 28. 12. 2026
+Date: 28.12.2026
   Dev Message:
     - Hello to everyone who is interested in my mod! I started writing this mod back in school
       because I was fascinated by the Snowpiercer universe. And now, after 4 years of studying
@@ -8,6 +8,7 @@ Date: 28. 12. 2026
       passed since the show's fourth season came out, but I still wanted my mod to be finished
       and to bring joy to everyone. So I'm glad that everything is ready now and you can fully
       immerse yourself in this cold winter wasteland aboard Snowpiercer, 1001 cars long.
+      
   Major Features:
     - Updated the mod for Factorio 2.1.
     - Replaced the Energy cell with a battery power system. Snowpiercer and Big Alice now run
@@ -38,12 +39,12 @@ Date: 28. 12. 2026
     - Fixed a typo in the icon paths.
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.1
-Date: 04. 04. 2022
+Date: 04.04.2022
   Bugfixes:
     - Fixed loss of energy cell when mining locomotives.
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.0
-Date: 20. 02. 2022
+Date: 20.02.2022
   Features:
     - Added engine sounds.
     - Added stop effect.
@@ -53,6 +54,6 @@ Date: 20. 02. 2022
     - Thank you so much for 100 downloads!
 ---------------------------------------------------------------------------------------------------
 Version: 1.0.1
-Date: 05. 02. 2022
+Date: 05.02.2022
   Bugfixes:
     - Fixed mod recognition.
