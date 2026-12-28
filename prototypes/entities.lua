@@ -269,11 +269,11 @@ BigElice.energy_source = {
   fuel_inventory_size = 0,
   burnt_inventory_size = 0
 }
-BigElice.max_power = "50MW"
+BigElice.max_power = "30MW"
 BigElice.max_speed = Max_speed_coefficient
-BigElice.braking_force = 18
-BigElice.reversing_power_modifier = 1
-BigElice.weight = 3000
+BigElice.braking_force = 20
+BigElice.reversing_power_modifier = 5
+BigElice.weight = 5000
 BigElice.color = { r = 0.45, g = 0.45, b = 0.48, a = 1 }
 BigElice.alert_when_damaged = true
 BigElice.pictures = make_train_pictures("big-alice", "big-alice", 256, 16, false)
