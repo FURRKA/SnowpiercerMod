@@ -1,5 +1,5 @@
+require("prototypes.effects")
 require("prototypes.items")
 require("prototypes.recipes")
 require("prototypes.entities")
 require("group")
-

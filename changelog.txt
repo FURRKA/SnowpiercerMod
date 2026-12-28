@@ -1,14 +1,59 @@
-ver. 1.1.1
-Date: 04/04/22
- Fix - Fixed loss of energy cell when mining locomotives
-
-ver. 1.1.0
-Date: 20/02/22
- Add engine sounds
- Add stop effect
- Fix - Defining additional mods and modloader
-Thank you so much for 100 downloads!
-
-ver. 1.0.1
-Date: 05/02/22
- Fix - no mod recognition
+---------------------------------------------------------------------------------------------------
+Version: 2.0.0
+Date: 28.12.2026
+  Dev Message:
+    - Hello to everyone who is interested in my mod! I started writing this mod back in school
+      because I was fascinated by the Snowpiercer universe. And now, after 4 years of studying
+      in university, I finally got around to seeing all my plans through. Yes, the hype has long
+      passed since the show's fourth season came out, but I still wanted my mod to be finished
+      and to bring joy to everyone. So I'm glad that everything is ready now and you can fully
+      immerse yourself in this cold winter wasteland aboard Snowpiercer, 1001 cars long.
+      
+  Major Features:
+    - Updated the mod for Factorio 2.1.
+    - Replaced the Energy cell with a battery power system. Snowpiercer and Big Alice now run
+      on electricity stored in Battery Wagons of the same train.
+    - Battery Wagons charge from the power grid near poles and substations, and while the
+      train moves at cruising speed. They drain at a standstill, at low speed and above the
+      cruising range.
+  Features:
+    - Added the Battery Wagon (1.5 GJ).
+    - Added the Snowpiercer Connector (120 slots) with its own headlight.
+    - Added the Big Alice Cargo Wagon (180 slots).
+    - Added the Snowpiercer Tail (100 slots) with red tail lights.
+    - Added a Train battery panel that shows charge, power balance and speed mode when
+      hovering over a car of the train.
+    - Added map settings for speed charging, the cruising speed range, charge rate and drain.
+  Graphics:
+    - New high-detail sprites, shadows and icons for Snowpiercer, Big Alice and the
+      Reinforced cargo wagon.
+    - Redesigned Big Alice.
+    - Wagon windows now glow at night.
+  Effects and Sound:
+    - Added sparks from the wheels while braking.
+    - Added frosty braking smoke.
+    - Added new braking sounds.
+  Changes:
+    - The Energy cell can no longer be crafted.
+  Bugfixes:
+    - Fixed a typo in the icon paths.
+---------------------------------------------------------------------------------------------------
+Version: 1.1.1
+Date: 04.04.2022
+  Bugfixes:
+    - Fixed loss of energy cell when mining locomotives.
+---------------------------------------------------------------------------------------------------
+Version: 1.1.0
+Date: 20.02.2022
+  Features:
+    - Added engine sounds.
+    - Added stop effect.
+  Bugfixes:
+    - Fixed defining additional mods and modloader.
+  Info:
+    - Thank you so much for 100 downloads!
+---------------------------------------------------------------------------------------------------
+Version: 1.0.1
+Date: 05.02.2022
+  Bugfixes:
+    - Fixed mod recognition.
